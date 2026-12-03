@@ -639,3 +639,8 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 .cbf i::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:1;pointer-events:none;box-shadow:inherit}
 .cbf i::after{z-index:1}
 .cbf i.pick{box-shadow:inset 0 0 0 max(4px,.28rem) #ff2d95,0 0 0 max(2px,.12rem) #ff2d95}
+
+/* 과일 썰기 입구(실제 게임은 ../funin/) */
+.fruitgate{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center}
+.fruitart{font-size:clamp(3rem,16vmin,7rem);letter-spacing:.1em}
+.fruitgate .btn{display:inline-flex;align-items:center;text-decoration:none;font-size:max(18px,1.4rem);padding:.5rem 1.8rem;min-height:56px}

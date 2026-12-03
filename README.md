@@ -102,3 +102,6 @@ js/main.js            시작
 ## 허브 연동
 - 허브 `apps.json` 에 `{ "id": "game", "repo": "arenarun23/game", … }` 로 등록하면 빌드 때 이 저장소를 가져간다.
 - 자동 갱신: `.github/workflows/notify-hub.yml` 이 main push 때 허브 Deploy Hook 을 호출한다. **이 저장소 Secret `HUB_DEPLOY_HOOK` 필요**(값은 파일에 쓰지 않는다).
+
+### 🍉 과일 썰기 (`js/games/fruit.js`)
+실제 게임은 별도 저장소 `arenarun23/funin`(three.js 3D)이고 허브 주소 `/funin/` 에 배포된다. 이 저장소에는 놀이터 목록의 카드와 입구 화면(누르면 `../funin/` 으로 이동)만 있다. 게임 내용은 funin 저장소에서 고친다.
