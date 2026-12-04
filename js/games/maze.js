@@ -43,7 +43,9 @@
   ];
   // 도형 안의 칸만 남기고, 떨어진 조각은 버린다(가장 큰 덩어리만). 너무 작으면 null
   function maskFor(shape, c, r) {
-    const ins = Array.from({ length: r }, (_, j) => Array.from({ length: c }, (_, i) => shape.f((i + 0.5) / c, (j + 0.5) / r)));
+    return biggest(Array.from({ length: r }, (_, j) => Array.from({ length: c }, (_, i) => shape.f((i + 0.5) / c, (j + 0.5) / r))), c, r, 0.25);
+  }
+  function biggest(ins, c, r, minFrac) {
     const comp = Array.from({ length: r }, () => new Array(c).fill(-1)); let best = -1, bestN = 0, id = 0;
     for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
       if (!ins[j][i] || comp[j][i] >= 0) continue;
@@ -54,7 +56,7 @@
       }
       if (q.length > bestN) { bestN = q.length; best = id; } id++;
     }
-    if (bestN < c * r * 0.25) return null;
+    if (bestN < c * r * minFrac) return null;
     return ins.map((row, j) => row.map((v, i) => v && comp[j][i] === best));
   }
 
@@ -79,7 +81,7 @@
       return Math.random() * (ringOf(x, y) === ringOf(x + DX[d], y + DY[d]) ? 0.25 : 1);
     },
   };
-  function build(c, r, kind, braid, ins) {
+  function build(c, r, kind, braid, ins, regs) {
     const open = Array.from({ length: r }, () => new Array(c).fill(0));
     const inb = (x, y) => x >= 0 && y >= 0 && x < c && y < r && ins[y][x];
     const link = (x, y, d) => { open[y][x] |= d; open[y + DY[d]][x + DX[d]] |= OPP[d]; };
@@ -102,7 +104,7 @@
     } else if (WEIGHT[kind]) {
       const par = Array.from({ length: c * r }, (_, i) => i), find = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
       const edges = [];
-      for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (ins[y][x]) for (const d of [E, S]) if (inb(x + DX[d], y + DY[d])) edges.push([WEIGHT[kind](x, y, d, c, r), x, y, d]);
+      for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (ins[y][x]) for (const d of [E, S]) if (inb(x + DX[d], y + DY[d])) edges.push([WEIGHT[kind](x, y, d, c, r) + (regs && regs[y][x] !== regs[y + DY[d]][x + DX[d]] ? 2 + Math.random() : 0), x, y, d]);   // 그림: 방(창문·바퀴 등) 안을 먼저 잇고, 방 사이에는 꼭 필요한 문만 낸다
       edges.sort((a, b) => a[0] - b[0]);
       for (const [, x, y, d] of edges) {
         const a = find(y * c + x), b = find((y + DY[d]) * c + x + DX[d]);
@@ -204,6 +206,83 @@
     return dist;
   }
 
+  // ───── 그림 미로 · 판 만들기 · 인쇄 ─────
+  const PICS = () => (G.mazePics ? G.mazePics.list : []);
+  const PICKINDS = ['jumble', 'wide', 'tall', 'spin'];              // 그림 미로는 점수로 뚫는 방식만(방 나누기를 함께 한다)
+  const PIC_S = [13, 17, 22], PRINT_S = [16, 22, 30];               // 그림의 짧은 쪽 칸 수(화면 / 인쇄)
+  // 그림 비율을 지키며, 칸이 minCell 보다 작아지지 않게 칸 수를 줄인다
+  function picGrid(pic, bw, bh, s, minCell) {
+    const A = pic.W / pic.H;
+    for (; ; s--) {
+      const c = A >= 1 ? Math.round(s * A) : s, r = A >= 1 ? s : Math.round(s / A);
+      if (s <= 8 || Math.min(bw / c, bh / r) >= minCell) return [c, r];
+    }
+  }
+  // 한 판: { c, r, ins, regs(방 번호), cols(칸 색), open, start, goal, cells }
+  function generate({ pic, ins, c, r, kind, braid }) {
+    let regs = null, cols = null;
+    if (pic) {
+      const sm = G.mazePics.sample(pic, c, r), ids = new Map();
+      ins = biggest(sm.map((row) => row.map(Boolean)), c, r, 0);
+      regs = sm.map((row, j) => row.map((v, i) => { if (!ins[j][i]) return -1; if (!ids.has(v.reg)) ids.set(v.reg, ids.size); return ids.get(v.reg); }));
+      cols = sm.map((row, j) => row.map((v, i) => (ins[j][i] ? v.fill : null)));
+    }
+    const open = build(c, r, kind, braid, ins, regs);
+    const cells = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (ins[y][x]) cells.push([x, y]);
+    const a = farthest(open, c, r, G.pick(cells)), z = farthest(open, c, r, a);   // 길로 가장 먼 두 칸이 출발·도착
+    const [start, goal] = Math.random() < 0.5 ? [a, z] : [z, a];
+    return { pic, c, r, ins, regs, cols, open, start, goal, cells };
+  }
+  // 벽 한 쪽이 그림(도형)의 테두리·방 경계인가
+  const edgeOf = (g, i, j, d) => { const ni = i + DX[d], nj = j + DY[d]; return ni < 0 || nj < 0 || ni >= g.c || nj >= g.r || !g.ins[nj][ni] || (g.regs && g.regs[j][i] !== g.regs[nj][ni]); };
+
+  // 인쇄용 학습지: 선 그림(색칠할 수 있게), 테두리·방 경계는 굵게. 문제 쪽 + 정답 쪽
+  function sheetSVG(g, T, answer) {
+    const M = 1.1, f = (v) => +v.toFixed(2); let thin = '', thick = '';
+    for (let j = 0; j < g.r; j++) for (let i = 0; i < g.c; i++) {
+      if (!g.ins[j][i]) continue;
+      const o = g.open[j][i];
+      const seg = (d, x0, y0, x1, y1) => { if (o & d) return; const t = `M${x0} ${y0}L${x1} ${y1}`; if (edgeOf(g, i, j, d)) thick += t; else thin += t; };
+      seg(N, i, j, i + 1, j); seg(W, i, j, i, j + 1);
+      if (edgeOf(g, i, j, S)) seg(S, i, j + 1, i + 1, j + 1);          // 안쪽 벽은 위·왼쪽만 그리면 겹치지 않는다
+      if (edgeOf(g, i, j, E)) seg(E, i + 1, j, i + 1, j + 1);
+    }
+    const em = (p, ch) => `<circle cx="${p[0] + 0.5}" cy="${p[1] + 0.5}" r="0.46" fill="#fff" stroke="#888" stroke-width="0.05"/><text x="${p[0] + 0.5}" y="${p[1] + 0.56}" font-size="0.72" text-anchor="middle" dominant-baseline="middle">${ch}</text>`;
+    const path = answer ? route(g.open, g.c, g.r, g.start, g.goal).map((p) => `${p[0] + 0.5},${p[1] + 0.5}`).join(' ') : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-M} ${-M} ${f(g.c + 2 * M)} ${f(g.r + 2 * M)}" preserveAspectRatio="xMidYMid meet">` +
+      (answer ? `<polyline points="${path}" fill="none" stroke="#e53935" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>` : '') +
+      `<path d="${thin}" fill="none" stroke="#333" stroke-width="0.07" stroke-linecap="round"/>` +
+      `<path d="${thick}" fill="none" stroke="#000" stroke-width="0.17" stroke-linecap="round" stroke-linejoin="round"/>` +
+      em(g.start, T.p) + em(g.goal, T.g) + '</svg>';
+  }
+  function sheetHTML(g, T, title, level) {
+    const land = g.c / g.r > 1.15 ? ' land' : '';
+    const page = (ans) => `<section class="mzpage${land}"><header><b>🧩 미로찾기 · ${title}</b><span>${ans ? '✅ 정답' : '이름: ________________'}</span></header>` +
+      `<p>${T.p}에서 출발해 길을 따라 ${T.g}까지 선을 그어요 · ${LVNAME[level]}${g.pic ? ' · 다 풀면 그림에 색칠해요 🖍️' : ''}</p>${sheetSVG(g, T, ans)}</section>`;
+    return page(false) + page(true);
+  }
+  // 인쇄할 판을 새로 만든다(종이에 맞게 칸을 더 잘게)
+  function printMaze({ pic, shape, kind, level }) {
+    const S = PRINT_S[level], braid = LV[level].braid;
+    if (pic) { const [c, r] = picGrid(pic, 1, 1, S, 0); return generate({ pic, c, r, kind, braid }); }
+    if (shape && shape.id !== 'rect') { const n = Math.round(S * 1.2), ins = maskFor(shape, n, n); if (ins) return generate({ ins, c: n, r: n, kind, braid }); }
+    const c = Math.round(S * 1.4), r = S;
+    return generate({ ins: Array.from({ length: r }, () => new Array(c).fill(true)), c, r, kind, braid });
+  }
+  function doPrint(html) {
+    let el = document.getElementById('mzprint');
+    if (!el) { el = document.createElement('div'); el.id = 'mzprint'; document.body.append(el); }
+    el.innerHTML = html; document.documentElement.classList.add('mzprinting');
+    const off = () => { document.documentElement.classList.remove('mzprinting'); el.innerHTML = ''; removeEventListener('afterprint', off); };
+    addEventListener('afterprint', off);
+    setTimeout(() => { try { window.print(); } catch (e) { off(); } }, 60);
+  }
+  // 시험·샘플 학습지용: 그림 id 로 학습지 HTML(문제+정답)
+  G.mazeSheet = (picId, level, v) => {
+    const pic = PICS().find((p) => p.id === picId), lv = level == null ? 1 : level;
+    return sheetHTML(printMaze({ pic, kind: PICKINDS[(Math.random() * PICKINDS.length) | 0], level: lv }), THEMES[v || 0], pic.icon + ' ' + pic.name, lv);
+  };
+
   G.register({
     id: 'maze', name: '미로찾기', desc: '길을 따라 가요', icon: '🧩', cat: 'play', color: 'lilac', variants: THEMES.length,
     noSub: true,                                                   // 위쪽 공통 난이도 막대 대신 이 게임의 왼쪽 메뉴를 쓴다
@@ -217,13 +296,22 @@
       const tool = (icon, label, fn) => G.h('button', { class: 'btn alt mztool', 'aria-label': label, onclick: fn }, icon, G.h('span', { class: 'lbl' }, ' ' + label));
       const mv = G.h('span', {}, '👣 0'), hitTag = G.h('span', { title: '방해꾼에게 부딪힌 횟수' }, '💥 0'), kindTag = G.h('span', { class: 'kindtag' }, '');
       let hintUsed = 0, hintTimer = 0, steps = 0, done = false, hits = 0, lock = 0, inv = 0, foeTimer = 0, raf = 0, flashTimer = 0, drag = false;
-      let distS = new Map(), c = 0, r = 0, open = null, pos = [0, 0], trail = [[0, 0]], hintPath = null, cell = 0, best = 1, start = [0, 0], goal = [0, 0], kind = KINDS[0], shape = SHAPES[0], ins = null, foes = [];
+      let distS = new Map(), c = 0, r = 0, open = null, pos = [0, 0], trail = [[0, 0]], hintPath = null, cell = 0, best = 1, start = [0, 0], goal = [0, 0], kind = KINDS[0], shape = SHAPES[0], ins = null, foes = [], pic = null, regs = null, cols = null;
+      let picOn = !!G.store.get('maze-pic', false) && PICS().length > 0;      // 🖼️ 그림 미로(구급차·트리·공룡 …)
       const ask = G.h('div', { class: 'hint must' }, `${T.p} 길을 따라 ${T.g} ${T.w}에게 가요`);
       const now = () => performance.now();
 
       const PAD = 7;                                               // 바깥 벽 선이 잘리지 않도록 둘레를 비운다
       function make() {
         const bw = (box.clientWidth || 600) - PAD * 2, bh = (box.clientHeight || 400) - PAD * 2;
+        let g;
+        if (picOn) {                                                 // 그림 미로: 그림 비율 그대로, 칸은 조금 작아도 된다
+          pic = PICS()[G.nextVariant('maze-pic', PICS().length)];
+          [c, r] = picGrid(pic, bw, bh, PIC_S[level], Math.max(18, L.minCell - 4));
+          const kid = PICKINDS[G.nextVariant('maze-pickind', PICKINDS.length)]; kind = KINDS.find((k) => k.id === kid);
+          g = generate({ pic, c, r, kind: kind.id, braid: L.braid });
+        } else {
+        pic = null;
         shape = SHAPES[G.nextVariant('maze-shape', SHAPES.length)]; ins = null;
         if (shape.id !== 'rect') {                                   // 도형: 정사각형 격자, 손가락이 닿기 좋은 칸 크기 유지
           const n = Math.max(7, Math.min(L.n, Math.floor(Math.min(bw, bh) / L.minCell)));
@@ -237,13 +325,12 @@
         }
         const kinds = shape.id === 'rect' ? KINDS : KINDS.filter((k) => !k.rectOnly);   // 방방이 길은 사각형에서만
         kind = kinds[G.nextVariant('maze-kind' + kinds.length, kinds.length)];
-        open = build(c, r, kind.id, L.braid, ins);
-        const cells = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (ins[y][x]) cells.push([x, y]);
-        const a = farthest(open, c, r, G.pick(cells)), z = farthest(open, c, r, a);   // 길로 가장 먼 두 칸이 출발·도착
-        [start, goal] = Math.random() < 0.5 ? [a, z] : [z, a];
+        g = generate({ ins, c, r, kind: kind.id, braid: L.braid });
+        }
+        ({ ins, regs, cols, open, start, goal } = g); const cells = g.cells;
         pos = start.slice(); trail = [start.slice()]; steps = 0; hits = 0; hintPath = null; done = false;
         best = route(open, c, r, start, goal).length - 1;
-        mv.textContent = '👣 0'; hitTag.textContent = '💥 0'; kindTag.textContent = shape.icon + ' ' + shape.name + ' · ' + kind.name;
+        mv.textContent = '👣 0'; hitTag.textContent = '💥 0'; kindTag.textContent = (pic ? pic.icon + ' ' + pic.name : shape.icon + ' ' + shape.name) + ' · ' + kind.name;
         spawnFoes(cells);
       }
 
@@ -338,7 +425,7 @@
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
         const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr); x.clearRect(-PAD, -PAD, w, h);
         x.fillStyle = T.floor;
-        for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) if (ins[j][i]) x.fillRect(i * cell - 0.5, j * cell - 0.5, cell + 1, cell + 1);
+        for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) if (ins[j][i]) { if (cols) x.fillStyle = cols[j][i]; x.fillRect(i * cell - 0.5, j * cell - 0.5, cell + 1, cell + 1); }   // 그림 미로는 부분마다 색
         x.fillStyle = 'rgba(255,190,90,.5)'; x.fillRect(goal[0] * cell, goal[1] * cell, cell, cell);
         const mid = (p) => [p[0] * cell + cell / 2, p[1] * cell + cell / 2];
         const line = (pts, col, wd, dash) => {
@@ -349,16 +436,16 @@
         if (hintPath) line(hintPath, 'rgba(255,190,40,.85)', cell * 0.22, [cell * 0.05, cell * 0.28]);
         line(trail, 'rgba(255,122,168,.55)', cell * 0.3);
         // 벽
-        x.beginPath();
+        const gg = { c, r, ins, regs }, pIn = new Path2D(), pEdge = pic ? new Path2D() : pIn;   // 그림 미로: 테두리·방 경계는 굵고 진하게
         for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
           if (!ins[j][i]) continue;
           const o = open[j][i], x0 = i * cell, y0 = j * cell;
-          if (!(o & N)) { x.moveTo(x0, y0); x.lineTo(x0 + cell, y0); }
-          if (!(o & W)) { x.moveTo(x0, y0); x.lineTo(x0, y0 + cell); }
-          if (!(o & S)) { x.moveTo(x0, y0 + cell); x.lineTo(x0 + cell, y0 + cell); }
-          if (!(o & E)) { x.moveTo(x0 + cell, y0); x.lineTo(x0 + cell, y0 + cell); }
+          const seg = (d, a, b, e, f) => { if (o & d) return; const P = edgeOf(gg, i, j, d) ? pEdge : pIn; P.moveTo(a, b); P.lineTo(e, f); };
+          seg(N, x0, y0, x0 + cell, y0); seg(W, x0, y0, x0, y0 + cell); seg(S, x0, y0 + cell, x0 + cell, y0 + cell); seg(E, x0 + cell, y0, x0 + cell, y0 + cell);
         }
-        x.strokeStyle = T.wall; x.lineWidth = Math.min(12, Math.max(3, cell * 0.11)); x.lineCap = 'round'; x.lineJoin = 'round'; x.stroke();
+        const lw = Math.min(12, Math.max(3, cell * 0.11)); x.lineCap = 'round'; x.lineJoin = 'round';
+        x.strokeStyle = pic ? pic.line : T.wall; x.globalAlpha = pic ? 0.55 : 1; x.lineWidth = pic ? Math.max(2, lw * 0.8) : lw; x.stroke(pIn); x.globalAlpha = 1;
+        if (pic) { x.lineWidth = lw * 1.25; x.stroke(pEdge); }
         x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${Math.max(14, Math.floor(cell * 0.7))}px ${FONT}`;
         const disc = (m, fill, ring, k) => { x.fillStyle = fill; x.strokeStyle = ring; x.lineWidth = Math.max(2, cell * 0.05); x.beginPath(); x.arc(m[0], m[1], cell * (k || 0.39), 0, Math.PI * 2); x.fill(); x.stroke(); };
         const g = mid(goal); disc(g, 'rgba(255,214,120,.95)', '#f0a000'); x.fillText(T.g, g[0], g[1] + cell * 0.03);
@@ -417,9 +504,16 @@
       });
       const musicBtn = tool('🎵', '음악', () => { G.sfx.tap(); G.mazeMusic.setOn(!G.mazeMusic.isOn()); showMusic(); });
       const refreshBtn = tool('🔄', '새로', () => { G.sfx.tap(); G.start(me); });
+      const picBtn = tool('🖼️', '그림', () => { G.sfx.tap(); G.store.set('maze-pic', !picOn); G.start(me); });   // 도형 미로 ↔ 그림 미로
+      picBtn.classList.add('pic'); picBtn.setAttribute('aria-pressed', String(picOn)); picBtn.title = picOn ? '도형 미로로 바꾸기' : '그림 미로(구급차·트리·공룡 …)로 바꾸기';
+      const printBtn = tool('🖨️', '인쇄', () => {                     // 지금 모양으로 종이 학습지(문제 + 정답)를 새로 만들어 인쇄한다
+        if (!open) return; G.sfx.tap(); window.aieduLog && aieduLog('use', 'maze-print');
+        doPrint(sheetHTML(printMaze({ pic, shape, kind: kind.id, level }), T, pic ? pic.icon + ' ' + pic.name : shape.icon + ' ' + shape.name, level));
+      });
+      printBtn.title = '인쇄용 학습지(문제·정답)';
       const showMusic = () => { musicBtn.firstChild.textContent = G.mazeMusic.isOn() ? '🎵' : '🔇'; musicBtn.setAttribute('aria-pressed', String(G.mazeMusic.isOn())); };
       const modes = G.h('div', { class: 'modes' }, LVNAME.map((n, i) => G.h('button', { class: 'mode', 'aria-pressed': String(i === level), onclick: () => { if (i === level) return; G.store.set('maze-level', i); G.sfx.tap(); G.start(me); } }, n)));
-      const side = G.h('div', { class: 'side' }, modes, G.h('div', { class: 'tools' }, hintBtn, musicBtn, refreshBtn), ask, G.h('div', { class: 'info' }, mv, hitTag, kindTag));
+      const side = G.h('div', { class: 'side' }, modes, G.h('div', { class: 'tools' }, hintBtn, musicBtn, refreshBtn, picBtn, printBtn), ask, G.h('div', { class: 'info' }, mv, hitTag, kindTag));
       root.classList.add('mz'); root.append(side, box);
       showMusic(); G.mazeMusic.play(level >= 1, level === 2 ? 1.1 : 1);
 
