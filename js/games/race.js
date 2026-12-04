@@ -123,7 +123,7 @@
       row('◀▶', '버튼 · 키보드', '◀ ▶ 버튼, 또는 키보드 ← → (A D)'),
       row('🧭', '도우미', '길을 알아서 따라가 줘요. 위쪽 🧭 버튼으로 켜고 꺼요'),
       G.h('h4', {}, '🎁 아이템 사용법'), row('❓', '노란 상자에 닿으면', '아이템을 하나 받아요'),
-      row('🃏', '오른쪽 카드 칸 4개', '카드를 최대 4장 모아요. 쓰고 싶은 칸을 눌러요 (키보드 1~4, Space는 첫 카드)'),
+      row('🃏', '오른쪽 카드 칸 4개', '카드를 최대 4장 모아요. 쓰고 싶은 칸을 눌러요 (키보드 1~4, Space는 첫 카드 · 카드가 없으면 특수 기술)'),
       row(ITEMS.boost.e, ITEMS.boost.n, ITEMS.boost.d), row(ITEMS.shield.e, ITEMS.shield.n, ITEMS.shield.d), row(ITEMS.banana.e, ITEMS.banana.n, ITEMS.banana.d), row(ITEMS.missile.e, ITEMS.missile.n, ITEMS.missile.d),
       G.h('h4', {}, '⚡ 내 스킬 (쿨타임이 끝나면 또 써요)'),
       row(ch.skill.e, [faceImg(ch.e, 'inl') || ch.e, ' ' + ch.skill.n], `${ch.skill.d} — 왼쪽 버튼 (Z)`), row(car.skill.e, `${car.e} ${car.skill.n}`, `${car.skill.d} — 가운데 버튼 (X)`),
@@ -703,8 +703,20 @@
         }
 
         // 반복
-        const kd = (e) => { const k = e.key; if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = true; else if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = true; else if (k === ' ') useItem(me); else if (k >= '1' && k <= '4') useItem(me, +k - 1); else if (k === 'p' || k === 'P' || k === 'Escape') { if (pauseBox) closePause(); else openPause(); } else if (k === 'z' || k === 'Z') useSkill(me, 0); else if (k === 'x' || k === 'X') useSkill(me, 1); else return; e.preventDefault(); };
-        const ku = (e) => { const k = e.key; if (k === 'ArrowLeft' || k === 'a' || k === 'A') keys.left = false; else if (k === 'ArrowRight' || k === 'd' || k === 'D') keys.right = false; };
+        // 키보드: 한글 입력 상태(키 값이 'Process'·'ㅋ' 등으로 옴)에서도 되도록 자판 위치(e.code)로도 본다
+        const isL = (e) => e.key === 'ArrowLeft' || e.code === 'KeyA', isR = (e) => e.key === 'ArrowRight' || e.code === 'KeyD';
+        const spaceUse = () => { if (me.slots.some(Boolean)) useItem(me); else if (!useSkill(me, 0)) useSkill(me, 1); }; // Space: 카드가 있으면 첫 카드, 없으면 쓸 수 있는 특수 기술(캐릭터 → 차)
+        const kd = (e) => {
+          const k = e.key, c = e.code || '', dg = /^(Digit|Numpad)([1-4])$/.exec(c);
+          if (isL(e)) keys.left = true; else if (isR(e)) keys.right = true;
+          else if (k === ' ' || c === 'Space') { if (!e.repeat) spaceUse(); }
+          else if (k >= '1' && k <= '4') useItem(me, +k - 1); else if (dg) useItem(me, +dg[2] - 1);
+          else if (k === 'p' || k === 'P' || c === 'KeyP' || k === 'Escape') { if (pauseBox) closePause(); else openPause(); }
+          else if (k === 'z' || k === 'Z' || c === 'KeyZ') { if (!e.repeat) useSkill(me, 0); } else if (k === 'x' || k === 'X' || c === 'KeyX') { if (!e.repeat) useSkill(me, 1); }
+          else return;
+          e.preventDefault();
+        };
+        const ku = (e) => { if (isL(e)) keys.left = false; else if (isR(e)) keys.right = false; };
         addEventListener('keydown', kd); addEventListener('keyup', ku);
         toast('준비!', 1);
         function end() {
