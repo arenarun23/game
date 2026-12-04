@@ -298,6 +298,7 @@
       let hintUsed = 0, hintTimer = 0, steps = 0, done = false, hits = 0, lock = 0, inv = 0, foeTimer = 0, raf = 0, flashTimer = 0, drag = false;
       let distS = new Map(), c = 0, r = 0, open = null, pos = [0, 0], trail = [[0, 0]], hintPath = null, cell = 0, best = 1, start = [0, 0], goal = [0, 0], kind = KINDS[0], shape = SHAPES[0], ins = null, foes = [], pic = null, regs = null, cols = null;
       let picOn = !!G.store.get('maze-pic', false) && PICS().length > 0;      // 🖼️ 그림 미로(구급차·트리·공룡 …)
+      const picked = () => { const v = G.store.get('maze-pick', null); return v && typeof v === 'object' && v.id ? v : null; };   // 🗂️ 고르기로 정한 미로({t:'pic'|'shape', id}), 없으면 판마다 아무거나
       const ask = G.h('div', { class: 'hint must' }, `${T.p} 길을 따라 ${T.g} ${T.w}에게 가요`);
       const now = () => performance.now();
 
@@ -305,14 +306,15 @@
       function make() {
         const bw = (box.clientWidth || 600) - PAD * 2, bh = (box.clientHeight || 400) - PAD * 2;
         let g;
-        if (picOn) {                                                 // 그림 미로: 그림 비율 그대로, 칸은 조금 작아도 된다
-          pic = PICS()[G.nextVariant('maze-pic', PICS().length)];
+        const pk = picked(), pkPic = pk && pk.t === 'pic' ? PICS().find((p) => p.id === pk.id) : null, pkShape = pk && pk.t === 'shape' ? SHAPES.find((x) => x.id === pk.id) : null;
+        if (pkPic || (picOn && !pkShape)) {                          // 그림 미로: 그림 비율 그대로, 칸은 조금 작아도 된다
+          pic = pkPic || PICS()[G.nextVariant('maze-pic', PICS().length)];
           [c, r] = picGrid(pic, bw, bh, PIC_S[level], Math.max(18, L.minCell - 4));
           const kid = PICKINDS[G.nextVariant('maze-pickind', PICKINDS.length)]; kind = KINDS.find((k) => k.id === kid);
           g = generate({ pic, c, r, kind: kind.id, braid: L.braid });
         } else {
         pic = null;
-        shape = SHAPES[G.nextVariant('maze-shape', SHAPES.length)]; ins = null;
+        shape = pkShape || SHAPES[G.nextVariant('maze-shape', SHAPES.length)]; ins = null;
         if (shape.id !== 'rect') {                                   // 도형: 정사각형 격자, 손가락이 닿기 좋은 칸 크기 유지
           const n = Math.max(7, Math.min(L.n, Math.floor(Math.min(bw, bh) / L.minCell)));
           c = r = n; ins = maskFor(shape, c, r);
@@ -330,7 +332,7 @@
         ({ ins, regs, cols, open, start, goal } = g); const cells = g.cells;
         pos = start.slice(); trail = [start.slice()]; steps = 0; hits = 0; hintPath = null; done = false;
         best = route(open, c, r, start, goal).length - 1;
-        mv.textContent = '👣 0'; hitTag.textContent = '💥 0'; kindTag.textContent = (pic ? pic.icon + ' ' + pic.name : shape.icon + ' ' + shape.name) + ' · ' + kind.name;
+        mv.textContent = '👣 0'; hitTag.textContent = '💥 0'; kindTag.textContent = (pk && (pkPic || pkShape) ? '📌 ' : '') + (pic ? pic.icon + ' ' + pic.name : shape.icon + ' ' + shape.name) + ' · ' + kind.name;
         spawnFoes(cells);
       }
 
@@ -493,7 +495,7 @@
       const up = () => { drag = false; };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
       const KEYS = { ArrowUp: N, ArrowRight: E, ArrowDown: S, ArrowLeft: W, w: N, d: E, s: S, a: W };
-      const onKey = (e) => { const d = KEYS[e.key]; if (d) { e.preventDefault(); step(d); } };
+      const onKey = (e) => { const d = KEYS[e.key]; if (d && !pickEl) { e.preventDefault(); step(d); } };
       addEventListener('keydown', onKey);
 
       // 왼쪽(세로 화면에선 위쪽) 메뉴: 단계 · 도구 · 안내
@@ -504,16 +506,68 @@
       });
       const musicBtn = tool('🎵', '음악', () => { G.sfx.tap(); G.mazeMusic.setOn(!G.mazeMusic.isOn()); showMusic(); });
       const refreshBtn = tool('🔄', '새로', () => { G.sfx.tap(); G.start(me); });
-      const picBtn = tool('🖼️', '그림', () => { G.sfx.tap(); G.store.set('maze-pic', !picOn); G.start(me); });   // 도형 미로 ↔ 그림 미로
+      const picBtn = tool('🖼️', '그림', () => { G.sfx.tap(); G.store.set('maze-pic', !picOn); G.store.set('maze-pick', null); G.start(me); });   // 도형 미로 ↔ 그림 미로
       picBtn.classList.add('pic'); picBtn.setAttribute('aria-pressed', String(picOn)); picBtn.title = picOn ? '도형 미로로 바꾸기' : '그림 미로(구급차·트리·공룡 …)로 바꾸기';
       const printBtn = tool('🖨️', '인쇄', () => {                     // 지금 모양으로 종이 학습지(문제 + 정답)를 새로 만들어 인쇄한다
         if (!open) return; G.sfx.tap(); window.aieduLog && aieduLog('use', 'maze-print');
         doPrint(sheetHTML(printMaze({ pic, shape, kind: kind.id, level }), T, pic ? pic.icon + ' ' + pic.name : shape.icon + ' ' + shape.name, level));
       });
       printBtn.title = '인쇄용 학습지(문제·정답)';
+      const chooseBtn = tool('🗂️', '고르기', () => { G.sfx.tap(); openPicker(); });
+      chooseBtn.title = '모든 미로를 보고 골라요';
+      // ───── 🗂️ 고르기: 도형 12가지 + 그림 65가지를 작은 그림으로 보여 주고, 누르면 그 미로로 ─────
+      let pickEl = null;
+      const TABS = [['shape', '🔷 도형']].concat([['탈것', '🚗 탈것'], ['계절·행사', '🎄 계절·행사'], ['동물', '🐱 동물'], ['사물', '🏠 사물'], ['공룡', '🦕 공룡']].filter(([k]) => PICS().some((p) => p.cat === k)));
+      function thumb(item, isPic) {                                   // 칸 그림으로 미리 보기(실제 미로처럼 칸 모양)
+        const W0 = 120, H0 = 90, dpr = Math.min(window.devicePixelRatio || 1, 2), cv = G.h('canvas', { width: W0 * dpr, height: H0 * dpr, 'aria-hidden': 'true' }), x = cv.getContext('2d');
+        x.scale(dpr, dpr);
+        let c, r, at;
+        if (isPic) { const A = item.W / item.H, s0 = 15; c = A >= 1 ? Math.round(s0 * A) : s0; r = A >= 1 ? s0 : Math.round(s0 / A); const sm = G.mazePics.sample(item, c, r); at = (i, j) => (sm[j] && sm[j][i]) || null; }
+        else { c = r = 13; let m = item.id === 'rect' ? null : maskFor(item, c, r); if (!m) { c = 15; r = 11; m = Array.from({ length: r }, () => new Array(c).fill(true)); } at = (i, j) => (m[j] && m[j][i] ? { reg: 0, fill: '#e6defa' } : null); }
+        const cs = Math.min((W0 - 8) / c, (H0 - 8) / r), ox = (W0 - cs * c) / 2, oy = (H0 - cs * r) / 2;
+        for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) { const v = at(i, j); if (v) { x.fillStyle = v.fill; x.fillRect(ox + i * cs - 0.3, oy + j * cs - 0.3, cs + 0.6, cs + 0.6); } }
+        x.beginPath();
+        for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) {
+          const v = at(i, j); if (!v) continue;
+          const diff = (a, b) => { const w = at(a, b); return !w || w.reg !== v.reg; }, X = ox + i * cs, Y = oy + j * cs;
+          if (diff(i, j - 1)) { x.moveTo(X, Y); x.lineTo(X + cs, Y); } if (diff(i - 1, j)) { x.moveTo(X, Y); x.lineTo(X, Y + cs); }
+          if (diff(i, j + 1)) { x.moveTo(X, Y + cs); x.lineTo(X + cs, Y + cs); } if (diff(i + 1, j)) { x.moveTo(X + cs, Y); x.lineTo(X + cs, Y + cs); }
+        }
+        x.strokeStyle = isPic ? item.line : '#7a68b8'; x.lineWidth = 1.3; x.lineCap = 'round'; x.stroke();
+        return cv;
+      }
+      function choose(t, id) {                                        // 고른 미로로 새로 시작(그 미로가 계속 나온다, 🔄 새로는 길만 바뀜)
+        G.sfx.tap(); G.store.set('maze-pick', id ? { t, id } : null); G.store.set('maze-pic', t === 'pic'); closePicker(); G.start(me);
+      }
+      function showTab(k) {
+        const pk = picked();
+        tabsEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+        cardsEl.textContent = '';
+        const card = (label, art, on, fn, extra) => G.h('button', { class: 'mzcard' + (extra || ''), 'aria-pressed': String(!!on), onclick: fn }, art, G.h('span', {}, label));
+        if (k === 'shape') {
+          cardsEl.append(card('아무 도형이나', G.h('span', { class: 'big' }, '🎲'), !pk && !picOn, () => choose('shape', null), ' rnd'));
+          for (const sh of SHAPES) cardsEl.append(card(sh.icon + ' ' + sh.name, thumb(sh, false), pk && pk.t === 'shape' && pk.id === sh.id, () => choose('shape', sh.id)));
+        } else {
+          cardsEl.append(card('아무 그림이나', G.h('span', { class: 'big' }, '🎲'), !pk && picOn, () => choose('pic', null), ' rnd'));
+          for (const p of PICS().filter((q) => q.cat === k)) cardsEl.append(card(p.icon + ' ' + p.name, thumb(p, true), pk && pk.t === 'pic' && pk.id === p.id, () => choose('pic', p.id)));
+        }
+        cardsEl.scrollTop = 0;
+      }
+      const tabsEl = G.h('div', { class: 'mzp-tabs', role: 'tablist' }, TABS.map(([k, n]) => G.h('button', { class: 'mode', 'data-k': k, onclick: () => { G.sfx.tap(); showTab(k); } }, n)));
+      const cardsEl = G.h('div', { class: 'mzp-cards' });
+      const onEsc = (e) => { if (e.key === 'Escape') { e.preventDefault(); closePicker(); } };
+      function openPicker() {
+        if (pickEl) return;
+        pickEl = G.h('div', { class: 'mzpick', role: 'dialog', 'aria-label': '미로 고르기' },
+          G.h('div', { class: 'mzp-top' }, G.h('b', {}, '🗂️ 어떤 미로를 할까요?'), G.h('button', { class: 'btn alt mztool', 'aria-label': '닫기', onclick: () => { G.sfx.tap(); closePicker(); } }, '✖')),
+          tabsEl, cardsEl);
+        root.append(pickEl); addEventListener('keydown', onEsc, true);
+        const pk = picked(); showTab(pic ? pic.cat : pk && pk.t === 'pic' ? (PICS().find((p) => p.id === pk.id) || {}).cat || 'shape' : 'shape');
+      }
+      function closePicker() { if (!pickEl) return; pickEl.remove(); pickEl = null; removeEventListener('keydown', onEsc, true); }
       const showMusic = () => { musicBtn.firstChild.textContent = G.mazeMusic.isOn() ? '🎵' : '🔇'; musicBtn.setAttribute('aria-pressed', String(G.mazeMusic.isOn())); };
       const modes = G.h('div', { class: 'modes' }, LVNAME.map((n, i) => G.h('button', { class: 'mode', 'aria-pressed': String(i === level), onclick: () => { if (i === level) return; G.store.set('maze-level', i); G.sfx.tap(); G.start(me); } }, n)));
-      const side = G.h('div', { class: 'side' }, modes, G.h('div', { class: 'tools' }, hintBtn, musicBtn, refreshBtn, picBtn, printBtn), ask, G.h('div', { class: 'info' }, mv, hitTag, kindTag));
+      const side = G.h('div', { class: 'side' }, modes, G.h('div', { class: 'tools' }, hintBtn, musicBtn, refreshBtn, chooseBtn, picBtn, printBtn), ask, G.h('div', { class: 'info' }, mv, hitTag, kindTag));
       root.classList.add('mz'); root.append(side, box);
       showMusic(); G.mazeMusic.play(level >= 1, level === 2 ? 1.1 : 1);
 
@@ -522,7 +576,7 @@
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => draw()) : null;
       if (ro) ro.observe(box);
       requestAnimationFrame(() => { make(); draw(); });          // 상자 크기가 정해진 뒤 한 번 더 맞춘다
-      return () => { removeEventListener('keydown', onKey); clearTimeout(hintTimer); clearTimeout(flashTimer); clearInterval(foeTimer); cancelAnimationFrame(raf); G.mazeMusic.stop(); if (ro) ro.disconnect(); };
+      return () => { closePicker(); removeEventListener('keydown', onKey); clearTimeout(hintTimer); clearTimeout(flashTimer); clearInterval(foeTimer); cancelAnimationFrame(raf); G.mazeMusic.stop(); if (ro) ro.disconnect(); };
     },
   });
 })();
