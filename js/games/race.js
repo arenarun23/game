@@ -310,7 +310,8 @@
           if (tiltZero === null) tiltZero = ang;
           tiltZero += (ang - tiltZero) * 0.0015; // 잡는 자세가 바뀌어도 한쪽으로 쏠리지 않게 기준을 아주 천천히 따라간다
           // 기울기 → 핸들: 난이도마다 [안 듣는 각도, 끝까지 가는 각도, 최대 핸들, 굽은 정도, 따라가는 빠르기]. 쉬울수록 많이 기울여야 하고 조금만 천천히 꺾인다.
-          const TL = kid ? [3, 28, 0.5, 1.4, 0.14] : hard ? [2, 17, 1, 1.25, 0.3] : [2.5, 24, 0.72, 1.45, 0.2];
+          const TILTK = 0.4; // 기기를 흔들 때 너무 꺾여서 모든 모드의 기울기 핸들을 예전의 40%로(2026-12-05)
+          const TL = kid ? [3, 28, 0.5 * TILTK, 1.4, 0.14] : hard ? [2, 17, 1 * TILTK, 1.25, 0.3] : [2.5, 24, 0.72 * TILTK, 1.45, 0.2];
           const d = ang - tiltZero, x = clamp((Math.abs(d) - TL[0]) / (TL[1] - TL[0]), 0, 1), v = Math.sign(d) * Math.pow(x, TL[3]) * TL[2]; tiltV += (v - tiltV) * TL[4];
           if (!tiltLive) { tiltLive = true; refreshChips(); }
         };
