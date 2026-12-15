@@ -13,8 +13,8 @@
   // 이모지·차는 한 번만 그려 두고 이미지로 찍는다(회전해도 비용이 일정). 글자를 매 프레임 회전해 그리면 글자 캐시가 계속 빗나가서 끊긴다.
   const spr = new Map();
   function sprite(key, w, h, fn) { let c = spr.get(key); if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); spr.set(key, c); } return c; }
-  // 한 경기에 달리는 선수 수(나 포함): 경기장 고르기에서 2·4·6·8명 중 고른다(모든 경기장 공통, 기본 6)
-  const NRS = [2, 4, 6, 8], nrOf = () => { const v = +G.store.get('race:nr', 6); return NRS.includes(v) ? v : 6; };
+  // 한 경기에 달리는 선수 수(나 포함): 경기장 고르기에서 2·4·6·8·10명 중 고른다(모든 경기장 공통, 기본 6)
+  const NRS = [2, 4, 6, 8, 10], nrOf = () => { const v = +G.store.get('race:nr', 6); return NRS.includes(v) ? v : 6; };
   let startBag = [], lastStart = -1;
   let bagN = 0;
   function nextStart(NR) { if (bagN !== NR) { bagN = NR; startBag = []; lastStart = -1; } if (!startBag.length) { startBag = G.shuffle([...Array(NR).keys()]); if (startBag[startBag.length - 1] === lastStart) startBag.unshift(startBag.pop()); } return (lastStart = startBag.pop()); }
