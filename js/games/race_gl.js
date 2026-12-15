@@ -412,8 +412,8 @@ function create(o) {
       k.ice.visible = r.frozen > 0;
       if (k.ring) { k.ring.material.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 6)); k.ring.scale.setScalar(1 + 0.05 * Math.sin(t * 6)); }
       if (k.mark) k.mark.position.y = 76 + Math.sin(t * 7) * 4;
-      // 얼굴: 달리는 동안에도 늘 앞얼굴(출발 때와 같은 얼굴). 뒷모습(charBack)은 쓰지 않는다(2026-12-15 요청)
-      const face = true, key = 'f';
+      // 머리: 출발선(카운트다운)에서는 카메라 쪽 얼굴, 출발하면 달리는 쪽을 본다 — 화면 안쪽으로 달리면 뒤통수, 화면 쪽으로 오면 얼굴(2026-12-15)
+      const rel = Math.atan2(Math.sin(r.dh - yaw), Math.cos(r.dh - yaw)), face = E.state === 'count' || Math.abs(rel) > 1.25, key = face ? 'f' : 'b';
       if (key !== k.faceKey) { k.faceKey = key; k.head.material = face ? sprM('f:' + r.ch.e, G.raceUtil.emo(r.ch.e)) : sprM('b:' + r.ch.id, window.Race3D.charBack(r.ch)); }
     }
     // 던진 것

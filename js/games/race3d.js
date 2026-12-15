@@ -310,7 +310,7 @@
         ctx.save(); ctx.translate(it.sx, it.sy - lift); if (r.stun > 0) ctx.rotate(Math.sin(r.spin * 1.5) * 0.45);
         if (r.boost > 0) { ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(-7 * s, -4 * s); ctx.lineTo(0, 22 * s * (0.7 + Math.random() * 0.5)); ctx.lineTo(7 * s, -4 * s); ctx.fill(); }
         ctx.drawImage(spr, -w / 2, -h * 1.02, w, h);
-        const ey = -h * 0.92, showFace = true; // 달리는 동안에도 늘 앞얼굴(2026-12-15 요청, 예전: 출발하면 뒷모습)
+        const ey = -h * 0.92, showFace = E.state === 'count' || Math.abs(rel2) > 1.25; // 출발선(카운트다운)에서는 카메라 쪽 얼굴, 출발하면 달리는 쪽을 본다 — 화면 안쪽으로 달리면 뒤통수, 화면 쪽으로 오면 얼굴(2026-12-15)
         ctx.save(); ctx.translate(0, ey); ctx.scale(s, s); if (showFace) U.stamp(ctx, r.ch.e, 24); else { const sz = 96 * 24 / 76; ctx.drawImage(charBack(r.ch), -sz / 2, -sz / 2, sz, sz); } if (r.hat) { ctx.translate(0, -13); U.stamp(ctx, r.hat, 15); } ctx.restore();
         if (T.space) { // 🚀 우주 코스: 운전석에 유리 돔(반투명 + 반사광 + 아래 테두리)
           ctx.save(); ctx.translate(0, ey); ctx.scale(s, s);
