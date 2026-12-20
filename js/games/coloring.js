@@ -61,7 +61,7 @@
       const t = THEMES.find((x) => x.id === cur);
       grid.replaceChildren(...t.pics.map((p) => {
         const b = G.h('button', { class: 'cthumb' + (p === pic ? ' on' : ''), onclick: () => { G.sfx.tap(); ov.remove(); G.start(G.games.find((g) => g.id === 'coloring'), p.i); } });
-        b.innerHTML = p.line ? lineSvg(p) : `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>${svgFor(p, false, 'sample')}</svg>`;
+        b.innerHTML = p.img ? `<img src="${p.img}" alt="" loading="lazy" decoding="async">` : p.line ? lineSvg(p) : `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>${svgFor(p, false, 'sample')}</svg>`;
         b.append(G.h('span', {}, p.n)); return b;
       }));
       grid.scrollTop = 0;
@@ -114,13 +114,14 @@
     const box = G.h('div', { class: 'lbox sq' }, cc, lc);
     const art = G.h('div', { class: 'fitbox' }, box);
     // 선 그림 → 선 캔버스(검은 정도 = 불투명도) + 막힌 칸 지도
-    const img = new Image(), url = URL.createObjectURL(new Blob([lineSvg(pic, SZ)], { type: 'image/svg+xml' }));
+    const img = new Image(), url = pic.img || URL.createObjectURL(new Blob([lineSvg(pic, SZ)], { type: 'image/svg+xml' }));
     img.onload = () => {
-      const t = document.createElement('canvas'); t.width = t.height = SZ; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, SZ, SZ); g.drawImage(img, 0, 0, SZ, SZ); URL.revokeObjectURL(url);
+      const t = document.createElement('canvas'); t.width = t.height = SZ; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, SZ, SZ); g.drawImage(img, 0, 0, SZ, SZ); if (!pic.img) URL.revokeObjectURL(url);
       const id = g.getImageData(0, 0, SZ, SZ), d = id.data; mask = new Uint8Array(SZ * SZ);
       for (let i = 0, p = 0; p < SZ * SZ; p++, i += 4) { const lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; mask[p] = lum < 150 ? 1 : 0; d[i] = 30; d[i + 1] = 26; d[i + 2] = 36; d[i + 3] = Math.max(0, Math.min(255, (255 - lum) * 1.15)); }
       lctx.putImageData(id, 0, 0); box.classList.add('ready');
     };
+    img.onerror = () => box.classList.add('fail');
     img.src = url;
     const pos = (e) => { const r = cc.getBoundingClientRect(); return [Math.max(0, Math.min(SZ - 1, Math.round((e.clientX - r.left) / r.width * SZ))), Math.max(0, Math.min(SZ - 1, Math.round((e.clientY - r.top) / r.height * SZ)))]; };
     const snap = () => { undo.push(ctx.getImageData(0, 0, SZ, SZ)); if (undo.length > 12) undo.shift(); };

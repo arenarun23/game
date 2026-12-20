@@ -729,3 +729,5 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 .cthemes .ctab.lt{background:#f4f1f8;border-color:#d8cfe6}.cthemes .ctab.lt[aria-pressed=true]{background:#4a3b5e;border-color:#4a3b5e;color:#fff}
 @media (orientation:portrait) and (max-height:700px){.ctools{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:.35rem}}
 @media (orientation:landscape) and (max-height:700px){.ctools{grid-template-columns:repeat(4,1fr)}.ctool .tl{display:none}.ctool{min-width:44px;padding:.2rem .3rem}}
+.cthumb img{width:100%;aspect-ratio:1;display:block;object-fit:contain}
+.lbox.fail::after{content:'그림을 불러오지 못했어요';position:absolute;inset:0;display:grid;place-items:center;color:#998}
