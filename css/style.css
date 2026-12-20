@@ -113,7 +113,7 @@ body[data-view=home] #btnHome{visibility:hidden}
 .hint.must{display:block!important}
 @media (max-height:460px){.subbar{padding-bottom:.25rem;gap:.35rem}.mode{padding:.1rem .7rem;font-size:.95rem}.mode.refresh{margin-left:.3rem}}
 
-/* 색칠: 견본 */
+/* 색칠: 예시 그림 */
 .colorrow{flex:1;min-height:0;display:flex;gap:.7rem;align-items:stretch}
 .colorrow .fitbox{flex:1}
 .sample{flex:none;align-self:flex-start;width:clamp(5rem,22vmin,10rem);background:#fff;border:3px solid var(--line);border-radius:1rem;padding:.3rem;text-align:center;font-size:.95rem}
@@ -731,3 +731,13 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 @media (orientation:landscape) and (max-height:700px){.ctools{grid-template-columns:repeat(4,1fr)}.ctool .tl{display:none}.ctool{min-width:44px;padding:.2rem .3rem}}
 .cthumb img{width:100%;aspect-ratio:1;display:block;object-fit:contain}
 .lbox.fail::after{content:'그림을 불러오지 못했어요';position:absolute;inset:0;display:grid;place-items:center;color:#998}
+.crule{display:flex;white-space:nowrap;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem;background:#fff0e6;border:2px solid #ffb27a;border-radius:1rem;padding:.25rem .8rem;font-size:max(15px,1.05rem);color:var(--ink)}
+.crule b{color:#e8590c}.crule u{text-decoration-color:#ff9f43;text-decoration-thickness:3px;text-underline-offset:3px;font-weight:700}
+.crule.no{background:#ffe3e3;border-color:#ff6b6b;animation:shake .35s}
+.crule .sw.mini{display:inline-block;width:18px;height:18px;min-width:0;min-height:0;border-radius:50%;box-shadow:0 0 0 2px #3d3350 inset;vertical-align:middle;padding:0}
+.csample svg .flash{animation:cflash .5s 3}
+@keyframes cflash{50%{stroke:#ff2d55;stroke-width:4}}
+@media (prefers-reduced-motion:reduce){.crule.no,.csample svg .flash{animation:none}}
+@media (orientation:landscape) and (max-height:460px){.crule{font-size:14px;padding:.1rem .6rem}}
+@media (max-width:420px){.crule{font-size:14px;padding:.2rem .5rem}}
+@media (orientation:landscape) and (max-height:460px){.cl.hasex .cmid,.cl.notabs .cmid{flex-direction:row;align-items:center}.cl.notabs .cpal{grid-template-columns:repeat(4,auto)}}

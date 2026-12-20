@@ -1,6 +1,6 @@
 // 색칠하기 — 9가지 주제, 그림 108장 (그림 데이터: js/coloring_pics.js)
-//  🐣 아주 쉬워요: 요술 붓(누르면 견본 색이 저절로 칠해짐)
-//  🙂 쉬워요: 마음대로 칠하기(기본·연한 색·무늬), 🔥 어려워요: 세부 칸이 늘고 견본과 똑같은 색으로만 칠해짐
+//  🐣 아주 쉬워요: 요술 붓(누르면 예시 색이 저절로 칠해짐)
+//  🙂 쉬워요: 마음대로 칠하기(기본·연한 색·무늬), 🔥 어려워요: 세부 칸이 늘고 예시와 똑같은 색으로만 칠해짐(규칙을 화면에 크게 보여 줌)
 //  공통: 🖼️ 그림 고르기(주제별), ↶ 되돌리기, 🧽 지우개, 💾 그림 저장(기기에만 저장, 전송 없음), 🎯 미션
 (function () {
   'use strict';
@@ -46,7 +46,7 @@
     if (p.ink === 'line') el = `<${p.t} ${p.a} fill="none" stroke="${INK}" stroke-width="${p.w || 1.6}" stroke-linecap="round" stroke-linejoin="round"/>`;
     else if (p.ink) el = `<${p.t} ${p.a} fill="${p.col}"/>`;
     else if (mode === 'paint') el = `<${p.t} ${p.a} class="p" data-s="${p.c}"/>`;
-    else el = `<${p.t} ${p.a} fill="${p.c}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    else el = `<${p.t} ${p.a} class="sp" fill="${p.c}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
     return p.g ? `<g transform="${p.g}">${el}</g>` : el;
   }
   const visible = (pic, hard) => pic.parts.filter((p) => hard || !p.h);
@@ -217,8 +217,25 @@
       const svg = art.firstChild, parts = [...svg.querySelectorAll('.p')];
       const used = [...new Set(parts.map((p) => p.dataset.s))];
 
-      const how = kid ? ' · 누르면 색이 짠!' : hard ? ' · 견본과 똑같은 색으로' : ' · 마음대로 칠해요';
+      const how = kid ? ' · 누르면 색이 짠!' : hard ? '' : ' · 마음대로 칠해요';
       const hint = G.h('div', { class: 'hint must chint' }, G.h('span', { class: 'cht' }, (kid ? '🪄 ' : hard ? '🔥 ' : '🎨 ') + pic.n, G.h('span', { class: 'chm' }, how)));
+      // 어려워요 규칙 띠: 무엇을 해야 하는지 크게 보여 준다
+      let rule = null, ruleT = 0;
+      if (hard) {
+        rule = G.h('div', { class: 'crule', role: 'status' });
+        hint.replaceChildren(rule); ruleText();
+      }
+      function ruleText() { rule.replaceChildren(G.h('b', {}, '🔥 규칙'), G.h('span', { class: 'chm' }, ' ' + pic.n + ' ·'), ' 예시와 ', G.h('u', {}, '똑같은 색'), '으로만 칠해요'); }
+      function wrong(p) {
+        if (!rule) return;
+        const want = NAMES[p.dataset.s] || '다른';
+        rule.classList.remove('no'); void rule.offsetWidth; rule.classList.add('no');
+        rule.replaceChildren(G.h('b', {}, '🙅 앗!'), ' 예시에서 이 칸은 ', G.h('span', { class: 'sw mini', style: 'background:' + p.dataset.s }), G.h('u', {}, want + '색'), '이에요');
+        clearTimeout(ruleT);
+        ruleT = setTimeout(() => { rule.classList.remove('no'); ruleText(); }, 2600);
+        // 예시 그림에서 같은 칸을 반짝
+        if (sample) { const t = sample.querySelectorAll('.sp')[parts.indexOf(p)]; if (t) { t.classList.remove('flash'); void t.getBoundingClientRect(); t.classList.add('flash'); } }
+      }
       if (!hard && !kid) {
         const chip = G.h('button', { class: 'cmis', onclick: () => { G.sfx.tap(); chip.textContent = '🎯 ' + G.pick(MISSIONS); chip.classList.add('on'); } }, '🎯 미션');
         hint.append(chip);
@@ -243,7 +260,7 @@
         if (done) return;
         if (erasing) { if (p.dataset.c) { setFill(p, ''); G.sfx.tap(); } return; }
         if (kid) { if (p.dataset.c) return; setFill(p, p.dataset.s); G.sfx.pop(); return; }
-        if (hard && p.dataset.s !== color) { G.sfx.bad(); p.classList.remove('bad'); void p.getBoundingClientRect(); p.classList.add('bad'); return; }
+        if (hard && p.dataset.s !== color) { G.sfx.bad(); p.classList.remove('bad'); void p.getBoundingClientRect(); p.classList.add('bad'); wrong(p); return; }
         const fill = color.startsWith('pat:') ? `url(#${u}${color.slice(4)})` : color;
         if (p.style.fill === fill) return;
         setFill(p, fill); G.sfx.pop();
@@ -293,11 +310,11 @@
       const doneBtn = (!hard && !kid) ? tool('✅', '다 했어요', () => finish(), { hidden: true }) : null;
       const tools = G.h('div', { class: 'ctools' }, pick, back, eraser, clearAll, save, doneBtn);
 
-      // 견본(어려움·아주 쉬움)
+      // 예시 그림(어려움·아주 쉬움)
       let sample = null;
       if (hard || kid) {
-        sample = G.h('div', { class: 'sample csample' }, '견본');
-        sample.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-label="견본"><rect width="100" height="100" fill="#fff"/>${svgFor(pic, hard, 'sample')}</svg>`);
+        sample = G.h('div', { class: 'sample csample' }, '예시');
+        sample.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-label="예시"><rect width="100" height="100" fill="#fff"/>${svgFor(pic, hard, 'sample')}</svg>`);
       }
       if (!kid) drawPalette();
       root.classList.add('cgame');
@@ -317,7 +334,7 @@
         };
         img.src = url;
       }
-      return () => clearTimeout(timer);
+      return () => { clearTimeout(timer); clearTimeout(ruleT); };
     },
   });
 })();
