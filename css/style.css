@@ -722,3 +722,10 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 @media (max-width:420px){.chm{display:none}.ctab{padding:.1rem .35rem}}
 @media (orientation:landscape) and (max-height:460px){.cl{gap:.35rem .5rem;grid-template-columns:minmax(0,1fr) min(20rem,36vw)}.cpal{grid-template-columns:repeat(6,auto)}.ctools{grid-template-columns:repeat(5,auto)!important;justify-content:center}.ctool{min-width:44px;padding:.2rem .3rem}.cmid{gap:.3rem}.cpal{gap:.3rem}.cpal .sw{width:40px;height:40px}.ctool{min-height:40px}.ctool .tl{display:none}.ctab{min-height:36px}.csample{width:4.5rem}.chm{display:none}}
 @media (orientation:landscape){.cl.notabs .cpal{grid-template-columns:repeat(5,auto)}.cl.notabs .cpal .sw{width:clamp(40px,7vh,52px);height:clamp(40px,7vh,52px)}.csample{width:clamp(4.5rem,17vh,9rem)}}
+.lbox{position:relative;background:#fff;border-radius:1rem;box-shadow:0 0 0 3px var(--line);overflow:hidden}
+.lbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lbox .lcol{touch-action:none;cursor:pointer}.lbox .lline{pointer-events:none}
+.lbox:not(.ready)::after{content:'그림을 펼치는 중…';position:absolute;inset:0;display:grid;place-items:center;color:#998}
+.cthemes .ctab.lt{background:#f4f1f8;border-color:#d8cfe6}.cthemes .ctab.lt[aria-pressed=true]{background:#4a3b5e;border-color:#4a3b5e;color:#fff}
+@media (orientation:portrait) and (max-height:700px){.ctools{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:.35rem}}
+@media (orientation:landscape) and (max-height:700px){.ctools{grid-template-columns:repeat(4,1fr)}.ctool .tl{display:none}.ctool{min-width:44px;padding:.2rem .3rem}}
