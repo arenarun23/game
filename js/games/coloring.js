@@ -1,81 +1,322 @@
-// 색칠하기 (20가지 그림)
-//  쉬움: 마음대로 칠하기 / 어려움: 세부 칸이 늘어나고 견본과 똑같은 색으로 칠하기
+// 색칠하기 — 9가지 주제, 그림 108장 (그림 데이터: js/coloring_pics.js)
+//  🐣 아주 쉬워요: 요술 붓(누르면 견본 색이 저절로 칠해짐)
+//  🙂 쉬워요: 마음대로 칠하기(기본·연한 색·무늬), 🔥 어려워요: 세부 칸이 늘고 견본과 똑같은 색으로만 칠해짐
+//  공통: 🖼️ 그림 고르기(주제별), ↶ 되돌리기, 🧽 지우개, 💾 그림 저장(기기에만 저장, 전송 없음), 🎯 미션
 (function () {
   'use strict';
-  const W = '#ffffff';
-  const COLORS = ['#ff6b6b', '#ff9f43', '#feca57', '#1dd1a1', '#48dbfb', '#5f6dff', '#b678f0', '#ff9ff3', '#a0714f', '#444444', W];
-  const [Rd, Or, Ye, Gr, Bl, Bu, Pu, Pk, Br, Bk] = COLORS;
-  // 마지막 인수 1 = 어려움에서만 나오는 세부 칸
-  const C = (x, y, r, c, h) => ({ t: 'circle', a: `cx="${x}" cy="${y}" r="${r}"`, c, h });
-  const E = (x, y, rx, ry, c, rot, h) => ({ t: 'ellipse', a: `cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"` + (rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''), c, h });
-  const R = (x, y, w, hh, c, rx, h) => ({ t: 'rect', a: `x="${x}" y="${y}" width="${w}" height="${hh}"` + (rx ? ` rx="${rx}"` : ''), c, h });
-  const P = (pts, c, h) => ({ t: 'polygon', a: `points="${pts}"`, c, h });
-  const D = (d, c, h) => ({ t: 'path', a: `d="${d}"`, c, h });
-  const rays = (cx, cy, r0, r1, w, k, c) => Array.from({ length: k }, (_, i) => {
-    const a = i * 2 * Math.PI / k, f = (r, da) => [cx + r * Math.cos(a + da), cy + r * Math.sin(a + da)].map((v) => Math.round(v * 10) / 10).join(',');
-    return P(`${f(r0, -w)} ${f(r1, 0)} ${f(r0, w)}`, c);
-  });
-  const band = (r2, r1, c) => D(`M${50 - r2} 70 A${r2} ${r2} 0 0 1 ${50 + r2} 70 L${50 + r1} 70 A${r1} ${r1} 0 0 0 ${50 - r1} 70Z`, c);
+  const { THEMES, ALL, BASIC, LIGHT, W } = window.COLORING;
+  // 흑백 원화(선 그림) 주제를 덧붙인다 — 번호는 기존 그림 뒤로 이어진다
+  if (window.COLORING_LINE) {
+    [{ id: 'tale', name: '명작 동화 원화', icon: '👑' }, { id: 'anime', name: '애니 친구', icon: '✨' }, { id: 'explore', name: '탐험 도안', icon: '🧭' }].forEach((t) => {
+      t.pics = window.COLORING_LINE.LINE.filter((p) => p.theme === t.id); t.line = true;
+      t.pics.forEach((p) => { p.i = ALL.length; ALL.push(p); }); THEMES.push(t);
+    });
+  }
+  const lineSvg = (pic, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"${size ? ` width="${size}" height="${size}"` : ''}><rect width="200" height="200" fill="#fff"/><g fill="none" stroke="#1e1a24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${pic.svg}</g></svg>`;
+  const INK = '#3d3350';
+  const NAMES = {};
+  ['빨강', '주황', '노랑', '연두', '초록', '하늘', '파랑', '보라', '분홍', '갈색', '검정', '하양'].forEach((n, i) => { NAMES[BASIC[i]] = n; });
+  ['연분홍', '살구', '연노랑', '민트', '연하늘', '연보라', '회색', '진초록', '남색', '베이지', '자주', '금색'].forEach((n, i) => { NAMES[LIGHT[i]] = n; });
 
-  const PICS = [
-    { n: '꽃', parts: [R(8, 90, 84, 6, Br, 3, 1), C(14, 14, 7, Ye, 1), R(47, 55, 6, 38, Gr, 3), E(35, 76, 12, 6, Gr, -25), E(65, 70, 12, 6, Gr, 25),
-      C(67, 35, 11, Pk), C(58.5, 49.7, 11, Pk), C(41.5, 49.7, 11, Pk), C(33, 35, 11, Pk), C(41.5, 20.3, 11, Pk), C(58.5, 20.3, 11, Pk), C(50, 35, 9, Ye)] },
-    { n: '집', parts: [C(84, 16, 8, Ye), R(66, 22, 8, 20, Br, 0, 1), R(20, 48, 60, 42, Ye), P('12,50 50,18 88,50', Rd), R(43, 64, 14, 26, Br), C(53, 78, 1.8, Ye, 1),
-      R(26, 58, 12, 12, Bl), R(62, 58, 12, 12, Bl), R(5, 90, 90, 6, Gr, 3, 1)] },
-    { n: '물고기', parts: [P('72,50 94,32 94,68', Or), P('38,34 56,34 47,16', Or), E(45, 50, 30, 20, Bl), C(56, 52, 8, Ye), C(31, 45, 5, W), C(12, 20, 5, Pu, 1), C(20, 84, 4, Pk, 1), C(88, 82, 3, Pu, 1)] },
-    { n: '로켓', parts: [P('42,70 58,70 50,94', Or), P('38,56 22,78 38,72', Rd), P('62,56 78,78 62,72', Rd), D('M50 6 C70 24 68 54 62 72 L38 72 C32 54 30 24 50 6Z', W), C(50, 40, 9, Bl),
-      R(38, 57, 24, 6, Rd, 0, 1), C(15, 18, 4, Ye, 1), C(86, 30, 3, Ye, 1), C(82, 78, 4, Ye, 1)] },
-    { n: '아이스크림', parts: [P('34,54 66,54 50,94', Br), C(50, 44, 19, Pk), C(50, 27, 14, Ye), C(50, 11, 5, Rd), C(43, 40, 2.4, Bu, 1), C(57, 47, 2.4, Gr, 1), C(50, 25, 2.2, Rd, 1)] },
-    { n: '나비', parts: [E(32, 36, 20, 16, Pu, -25), E(68, 36, 20, 16, Pu, 25), E(34, 64, 15, 12, Pk, 25), E(66, 64, 15, 12, Pk, -25), C(30, 36, 6, Ye, 1), C(70, 36, 6, Ye, 1), C(34, 64, 4, Bl, 1), C(66, 64, 4, Bl, 1), R(46, 24, 8, 52, Br, 4), C(50, 22, 7, Bk)] },
-    { n: '자동차', parts: [R(0, 88, 100, 8, Bk, 0, 1), R(8, 52, 84, 22, Rd, 6), D('M24 52 L34 32 H64 L76 52Z', Rd), P('29,50 36,36 48,36 48,50', Bl), P('52,36 63,36 71,50 52,50', Bl), C(88, 60, 3.5, Ye, 1), C(28, 76, 10, Bk), C(72, 76, 10, Bk), C(28, 76, 4, W, 1), C(72, 76, 4, W, 1)] },
-    { n: '나무', parts: [R(5, 90, 90, 6, Gr, 3, 1), R(44, 55, 12, 36, Br), C(34, 44, 16, Gr), C(66, 44, 16, Gr), C(50, 32, 22, Gr), C(42, 30, 3.5, Rd, 1), C(60, 40, 3.5, Rd, 1), C(38, 50, 3.5, Rd, 1), C(70, 52, 3.5, Rd, 1)] },
-    { n: '무지개', parts: [R(0, 88, 100, 8, Gr, 0, 1), C(86, 14, 7, Ye, 1), band(44, 36, Rd), band(36, 28, Ye), band(28, 20, Gr), band(20, 12, Bu), E(18, 76, 14, 8, W), E(82, 76, 14, 8, W)] },
-    { n: '눈사람', parts: [R(5, 92, 90, 5, Bl, 2, 1), C(50, 74, 20, W), C(50, 46, 15, W), C(50, 24, 11, W), R(41, 3, 18, 10, Bk), R(36, 12, 28, 3, Bk, 1), R(38, 33, 24, 5, Rd, 2), P('50,24 62,27 50,29', Or),
-      C(46, 21, 1.6, Bk, 1), C(54, 21, 1.6, Bk, 1), C(50, 43, 2, Bk, 1), C(50, 51, 2, Bk, 1)] },
-    { n: '고양이', parts: [P('18,38 22,10 44,26', Or), P('82,38 78,10 56,26', Or), P('24,32 26,18 36,27', Pk, 1), P('76,32 74,18 64,27', Pk, 1), C(50, 52, 34, Or), C(38, 46, 6, W), C(62, 46, 6, W),
-      C(38, 46, 3, Bk, 1), C(62, 46, 3, Bk, 1), E(50, 68, 14, 8, W, 0, 1), P('46,58 54,58 50,63', Pk), C(24, 60, 5, Pk, 1), C(76, 60, 5, Pk, 1)] },
-    { n: '강아지', parts: [E(20, 44, 10, 22, Br, 15), E(80, 44, 10, 22, Br, -15), C(50, 50, 28, Ye), E(50, 62, 14, 11, W), E(50, 56, 6, 4, Bk), C(40, 42, 5, W), C(60, 42, 5, W), C(40, 42, 2.4, Bk, 1), C(60, 42, 2.4, Bk, 1), E(50, 74, 5, 6, Rd, 0, 1)] },
-    { n: '기차', parts: [R(0, 86, 100, 5, Br, 0, 1), R(16, 30, 10, 16, Bk), R(10, 44, 42, 28, Rd, 3), R(50, 26, 30, 46, Bu, 3), R(46, 22, 38, 6, Bk, 2), R(56, 34, 18, 14, Bl), C(24, 76, 9, Bk), C(46, 76, 9, Bk), C(70, 76, 9, Bk),
-      C(21, 22, 5, W, 1), C(28, 13, 6, W, 1), C(24, 76, 3.5, Ye, 1), C(46, 76, 3.5, Ye, 1), C(70, 76, 3.5, Ye, 1)] },
-    { n: '돛단배', parts: [C(84, 18, 8, Ye, 1), R(48, 12, 4, 50, Br), P('52,14 52,56 84,56', Ye), P('48,22 48,56 20,56', W), P('52,12 52,20 62,16', Rd, 1), D('M10 62 H90 L76 86 H24Z', Rd), C(40, 73, 3, Bl, 1), C(60, 73, 3, Bl, 1),
-      D('M0 88 Q12 82 25 88 T50 88 T75 88 T100 88 V100 H0Z', Bu)] },
-    { n: '해님', parts: [...rays(50, 50, 28, 46, 0.22, 8, Or), C(50, 50, 26, Ye), C(41, 45, 3, Bk, 1), C(59, 45, 3, Bk, 1), C(36, 57, 4, Pk, 1), C(64, 57, 4, Pk, 1), E(50, 60, 7, 3.5, Rd, 0, 1)] },
-    { n: '사과', parts: [R(48, 16, 5, 18, Br, 2), E(64, 22, 12, 6, Gr, -30), C(40, 56, 26, Rd), C(60, 56, 26, Rd), E(32, 46, 5, 9, W, 20, 1), C(70, 38, 2.5, Ye, 1), C(30, 70, 2.5, Ye, 1)] },
-    { n: '버섯', parts: [R(5, 88, 90, 7, Gr, 3, 1), R(38, 56, 24, 34, W, 6), D('M10 58 C10 22 90 22 90 58Z', Rd), C(32, 44, 7, W), C(52, 36, 8, W), C(70, 48, 6, W), C(46, 50, 2.5, Ye, 1), C(80, 56, 2.5, Ye, 1)] },
-    { n: '우산', parts: [R(48, 50, 4, 32, Br), R(40, 80, 12, 4, Br, 2), D('M8 52 C8 14 92 14 92 52Z', Rd), P('50,17 38,52 62,52', Ye), E(20, 78, 3, 6, Bl), E(78, 70, 3, 6, Bl), E(66, 88, 3, 6, Bl), E(12, 62, 2.5, 5, Bl, 0, 1), E(90, 84, 2.5, 5, Bl, 0, 1)] },
-    { n: '곰', parts: [C(24, 24, 12, Br), C(76, 24, 12, Br), C(24, 24, 6, Pk, 1), C(76, 24, 6, Pk, 1), C(50, 52, 32, Br), E(50, 62, 15, 12, Ye), C(38, 46, 4, Bk), C(62, 46, 4, Bk), E(50, 58, 5, 4, Bk), C(30, 58, 4, Pk, 1), C(70, 58, 4, Pk, 1)] },
-    { n: '케이크', parts: [R(8, 84, 84, 6, W, 3), R(16, 50, 68, 34, Pk, 4), R(16, 46, 68, 10, W, 5), R(34, 26, 6, 20, Bl), R(48, 26, 6, 20, Ye), R(62, 26, 6, 20, Gr), E(37, 22, 3, 5, Or), E(51, 22, 3, 5, Or), E(65, 22, 3, 5, Or),
-      C(28, 44, 4, Rd, 1), C(50, 44, 4, Rd, 1), C(72, 44, 4, Rd, 1), C(28, 70, 3, Ye, 1), C(46, 70, 3, Bu, 1), C(64, 70, 3, Gr, 1), C(78, 70, 3, Ye, 1)] },
+  // 무늬 칠하기(쉬워요): 각 그림 안에 <defs> 로 넣는다
+  const PATS = [
+    { id: 'rb', name: '무지개 줄무늬', css: 'repeating-linear-gradient(45deg,#ff6b6b 0 4px,#feca57 4px 8px,#1dd1a1 8px 12px,#48dbfb 12px 16px,#b678f0 16px 20px)',
+      def: (u) => `<pattern id="${u}rb" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="10" fill="#ff6b6b"/><rect x="2" width="2" height="10" fill="#feca57"/><rect x="4" width="2" height="10" fill="#1dd1a1"/><rect x="6" width="2" height="10" fill="#48dbfb"/><rect x="8" width="2" height="10" fill="#b678f0"/></pattern>` },
+    { id: 'pd', name: '분홍 물방울', css: 'radial-gradient(circle,#fff 2.5px,transparent 3px) 0 0/10px 10px,#ff9ff3',
+      def: (u) => `<pattern id="${u}pd" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#ff9ff3"/><circle cx="3.5" cy="3.5" r="1.4" fill="#fff"/></pattern>` },
+    { id: 'bd', name: '하늘 물방울', css: 'radial-gradient(circle,#fff 2.5px,transparent 3px) 0 0/10px 10px,#48dbfb',
+      def: (u) => `<pattern id="${u}bd" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#48dbfb"/><circle cx="3.5" cy="3.5" r="1.4" fill="#fff"/></pattern>` },
+    { id: 'ys', name: '노랑 줄무늬', css: 'repeating-linear-gradient(-45deg,#feca57 0 5px,#ff9f43 5px 10px)',
+      def: (u) => `<pattern id="${u}ys" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="6" height="6" fill="#feca57"/><rect width="3" height="6" fill="#ff9f43"/></pattern>` },
+    { id: 'gc', name: '초록 체크', css: 'conic-gradient(#1dd1a1 25%,#b8f2d8 0 50%,#1dd1a1 0 75%,#b8f2d8 0) 0 0/12px 12px',
+      def: (u) => `<pattern id="${u}gc" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#b8f2d8"/><rect width="4" height="4" fill="#1dd1a1"/><rect x="4" y="4" width="4" height="4" fill="#1dd1a1"/></pattern>` },
+    { id: 'st', name: '반짝 별', css: 'radial-gradient(circle,#feca57 2px,transparent 2.5px) 0 0/9px 9px,#34449e',
+      def: (u) => `<pattern id="${u}st" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#34449e"/><polygon points="5,1.5 6,4 8.5,5 6,6 5,8.5 4,6 1.5,5 4,4" fill="#feca57"/></pattern>` },
+    { id: 'sun', name: '노을', css: 'linear-gradient(#feca57,#ff9f43,#ff6b6b)',
+      def: (u) => `<linearGradient id="${u}sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#feca57"/><stop offset=".5" stop-color="#ff9f43"/><stop offset="1" stop-color="#ff6b6b"/></linearGradient>` },
+    { id: 'sea', name: '바다 물빛', css: 'linear-gradient(#cdeeff,#48dbfb,#5f6dff)',
+      def: (u) => `<linearGradient id="${u}sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeeff"/><stop offset=".5" stop-color="#48dbfb"/><stop offset="1" stop-color="#5f6dff"/></linearGradient>` },
   ];
+  const MISSIONS = ['따뜻한 색(빨강·주황·노랑)만 써 봐요', '시원한 색(초록·하늘·파랑)만 써 봐요', '무늬를 두 군데 넣어 봐요', '연한 색으로만 칠해 봐요',
+    '무지개 순서대로 일곱 색을 다 써 봐요', '내가 제일 좋아하는 색을 세 군데 넣어 봐요', '진짜와 다른 색으로 칠해 봐요 (보라색 사자?)', '옆 칸과 다른 색으로만 칠해 봐요'];
 
-  const svgFor = (pic, hard, sample) => pic.parts.filter((p) => hard || !p.h).map((p) => sample
-    ? `<${p.t} ${p.a} fill="${p.c}" stroke="#555" stroke-width="1.8" stroke-linejoin="round"/>`
-    : `<${p.t} ${p.a} class="p" data-s="${p.c}"/>`).join('');
+  let uidN = 0;
+  function partSvg(p, mode) {
+    let el;
+    if (p.ink === 'line') el = `<${p.t} ${p.a} fill="none" stroke="${INK}" stroke-width="${p.w || 1.6}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (p.ink) el = `<${p.t} ${p.a} fill="${p.col}"/>`;
+    else if (mode === 'paint') el = `<${p.t} ${p.a} class="p" data-s="${p.c}"/>`;
+    else el = `<${p.t} ${p.a} fill="${p.c}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    return p.g ? `<g transform="${p.g}">${el}</g>` : el;
+  }
+  const visible = (pic, hard) => pic.parts.filter((p) => hard || !p.h);
+  const svgFor = (pic, hard, mode) => visible(pic, hard).map((p) => partSvg(p, mode)).join('');
+  window.COLORING.svgFor = svgFor;
+
+  // ── 공통: 그림 고르기, 내려받기 ──
+  function openPicker(root, pic) {
+    let cur = pic.theme;
+    const grid = G.h('div', { class: 'cgrid' });
+    const fill = () => {
+      const t = THEMES.find((x) => x.id === cur);
+      grid.replaceChildren(...t.pics.map((p) => {
+        const b = G.h('button', { class: 'cthumb' + (p === pic ? ' on' : ''), onclick: () => { G.sfx.tap(); ov.remove(); G.start(G.games.find((g) => g.id === 'coloring'), p.i); } });
+        b.innerHTML = p.img ? `<img src="${p.img}" alt="" loading="lazy" decoding="async">` : p.line ? lineSvg(p) : `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>${svgFor(p, false, 'sample')}</svg>`;
+        b.append(G.h('span', {}, p.n)); return b;
+      }));
+      grid.scrollTop = 0;
+    };
+    const ttabs = G.h('div', { class: 'cthemes' }, THEMES.map((t) => G.h('button', { class: 'ctab' + (t.line ? ' lt' : ''), 'aria-pressed': String(t.id === cur),
+      onclick: (e) => { cur = t.id; G.sfx.tap(); [...ttabs.children].forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); fill(); } }, t.icon + ' ' + t.name + ' ' + t.pics.length)));
+    const ov = G.h('div', { class: 'cpick' }, G.h('div', { class: 'cphead' }, G.h('b', {}, `🖼️ 그림 고르기 · ${ALL.length}장`), G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); ov.remove(); } }, '✕ 닫기')), ttabs, grid);
+    root.append(ov); fill();
+    const on = ttabs.querySelector('[aria-pressed=true]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  // 저장: 기기에 PNG 파일로만 내려받는다(어디에도 보내지 않음)
+  function download(cv, name) {
+    cv.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `색칠-${name}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+    window.aieduLog && aieduLog('use', 'coloring-save');
+  }
+
+  // ── 흑백 원화: 캔버스 통 채우기 + 붓 ──
+  const SZ = 800;
+  function patternCanvas(id) {
+    const c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d');
+    const stripes = (cols, wd, ang) => { g.save(); g.translate(SZ / 2, SZ / 2); g.rotate(ang); for (let x = -SZ * 1.5, k = 0; x < SZ * 1.5; x += wd, k++) { g.fillStyle = cols[k % cols.length]; g.fillRect(x, -SZ, wd + 1, SZ * 2); } g.restore(); };
+    const dots = (bg, fg, step, r) => { g.fillStyle = bg; g.fillRect(0, 0, SZ, SZ); g.fillStyle = fg; for (let y = step / 2; y < SZ; y += step) for (let x = step / 2; x < SZ; x += step) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } };
+    const grad = (cols) => { const gr = g.createLinearGradient(0, 0, 0, SZ); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, SZ, SZ); };
+    if (id === 'rb') stripes(['#ff6b6b', '#feca57', '#1dd1a1', '#48dbfb', '#b678f0'], 14, Math.PI / 4);
+    if (id === 'pd') dots('#ff9ff3', '#fff', 28, 6);
+    if (id === 'bd') dots('#48dbfb', '#fff', 28, 6);
+    if (id === 'ys') stripes(['#feca57', '#ff9f43'], 14, -Math.PI / 4);
+    if (id === 'gc') { for (let y = 0; y < SZ; y += 28) for (let x = 0; x < SZ; x += 28) { g.fillStyle = ((x + y) / 28) % 2 ? '#b8f2d8' : '#1dd1a1'; g.fillRect(x, y, 28, 28); } }
+    if (id === 'st') { g.fillStyle = '#34449e'; g.fillRect(0, 0, SZ, SZ); g.fillStyle = '#feca57'; for (let y = 20; y < SZ; y += 40) for (let x = 20 + (y / 40 % 2) * 20; x < SZ; x += 40) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4 : 10; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); } g.fill(); } }
+    if (id === 'sun') grad(['#feca57', '#ff9f43', '#ff6b6b']);
+    if (id === 'sea') grad(['#cdeeff', '#48dbfb', '#5f6dff']);
+    return c;
+  }
+  const srcCache = new Map();
+  function fillSource(val) {
+    if (srcCache.has(val)) return srcCache.get(val);
+    let c;
+    if (val.startsWith('pat:')) c = patternCanvas(val.slice(4));
+    else { c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d'); g.fillStyle = val; g.fillRect(0, 0, SZ, SZ); }
+    const d = { canvas: c, data: c.getContext('2d').getImageData(0, 0, SZ, SZ).data };
+    if (srcCache.size > 10) srcCache.delete(srcCache.keys().next().value);
+    srcCache.set(val, d); return d;
+  }
+  function startLine(root, pic, { hard, kid }) {
+    let color = BASIC[0], erasing = false, brush = false, set = G.store.get('coloring-set', 0), done = false, fills = 0, timer = 0, mask = null;
+    const undo = [];
+    const cc = G.h('canvas', { width: SZ, height: SZ, class: 'lcol' }), lc = G.h('canvas', { width: SZ, height: SZ, class: 'lline' });
+    const ctx = cc.getContext('2d', { willReadFrequently: true }), lctx = lc.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SZ, SZ);
+    const box = G.h('div', { class: 'lbox sq' }, cc, lc);
+    const art = G.h('div', { class: 'fitbox' }, box);
+    // 선 그림 → 선 캔버스(검은 정도 = 불투명도) + 막힌 칸 지도
+    const img = new Image(), url = pic.img || URL.createObjectURL(new Blob([lineSvg(pic, SZ)], { type: 'image/svg+xml' }));
+    img.onload = () => {
+      const t = document.createElement('canvas'); t.width = t.height = SZ; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, SZ, SZ); g.drawImage(img, 0, 0, SZ, SZ); if (!pic.img) URL.revokeObjectURL(url);
+      const id = g.getImageData(0, 0, SZ, SZ), d = id.data; mask = new Uint8Array(SZ * SZ);
+      for (let i = 0, p = 0; p < SZ * SZ; p++, i += 4) { const lum = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; mask[p] = lum < 150 ? 1 : 0; d[i] = 30; d[i + 1] = 26; d[i + 2] = 36; d[i + 3] = Math.max(0, Math.min(255, (255 - lum) * 1.15)); }
+      lctx.putImageData(id, 0, 0); box.classList.add('ready');
+    };
+    img.onerror = () => box.classList.add('fail');
+    img.src = url;
+    const pos = (e) => { const r = cc.getBoundingClientRect(); return [Math.max(0, Math.min(SZ - 1, Math.round((e.clientX - r.left) / r.width * SZ))), Math.max(0, Math.min(SZ - 1, Math.round((e.clientY - r.top) / r.height * SZ)))]; };
+    const snap = () => { undo.push(ctx.getImageData(0, 0, SZ, SZ)); if (undo.length > 12) undo.shift(); };
+    function flood(x, y, val) {
+      if (!mask) return false;
+      let seed = -1;
+      for (let r = 0; r <= 8 && seed < 0; r++) for (let dy = -r; dy <= r && seed < 0; dy++) for (let dx = -r; dx <= r; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < SZ && Y < SZ && !mask[Y * SZ + X]) { seed = Y * SZ + X; break; } }
+      if (seed < 0) return false;
+      const img = ctx.getImageData(0, 0, SZ, SZ), d = img.data, src = fillSource(val).data, seen = new Uint8Array(SZ * SZ), st = [seed];
+      // 이미 같은 색이면 그대로
+      if (!val.startsWith('pat:') && d[seed * 4] === src[seed * 4] && d[seed * 4 + 1] === src[seed * 4 + 1] && d[seed * 4 + 2] === src[seed * 4 + 2]) return false;
+      snap();
+      while (st.length) {
+        let p = st.pop(); if (seen[p] || mask[p]) continue;
+        const row = (p / SZ) | 0; let l = p, r = p;
+        while (l > row * SZ && !mask[l - 1] && !seen[l - 1]) l--;
+        while (r < row * SZ + SZ - 1 && !mask[r + 1] && !seen[r + 1]) r++;
+        for (let q = l; q <= r; q++) {
+          seen[q] = 1; const k = q * 4; d[k] = src[k]; d[k + 1] = src[k + 1]; d[k + 2] = src[k + 2]; d[k + 3] = 255;
+          if (row > 0 && !seen[q - SZ] && !mask[q - SZ]) st.push(q - SZ);
+          if (row < SZ - 1 && !seen[q + SZ] && !mask[q + SZ]) st.push(q + SZ);
+        }
+      }
+      ctx.putImageData(img, 0, 0); return true;
+    }
+    let drag = null;
+    const cur = () => (erasing ? '#ffffff' : color);
+    cc.addEventListener('pointerdown', (e) => {
+      if (done || !mask) return; e.preventDefault(); try { cc.setPointerCapture(e.pointerId); } catch (er) {}
+      const [x, y] = pos(e); drag = { x, y, moved: false, sx: e.clientX, sy: e.clientY };
+      if (brush) { snap(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = SZ / 32; const v = cur(); ctx.strokeStyle = v.startsWith('pat:') ? ctx.createPattern(fillSource(v).canvas, 'no-repeat') : v; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + .1, y); ctx.stroke(); }
+    });
+    cc.addEventListener('pointermove', (e) => {
+      if (!drag) return; const [x, y] = pos(e);
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+      if (brush) { ctx.beginPath(); ctx.moveTo(drag.x, drag.y); ctx.lineTo(x, y); ctx.stroke(); drag.x = x; drag.y = y; }
+    });
+    const up = (e) => {
+      if (!drag) return; const dd = drag; drag = null;
+      if (brush) { fills++; updateDone(); G.sfx.tap(); return; }
+      if (dd.moved) return;
+      const [x, y] = pos(e);
+      if (flood(x, y, cur())) { fills++; G.sfx.pop(); updateDone(); }
+    };
+    cc.addEventListener('pointerup', up); cc.addEventListener('pointercancel', () => { drag = null; });
+
+    // 팔레트
+    const pal = G.h('div', { class: 'cpal' }), swatches = [];
+    function drawPalette() {
+      const list = set === 2 ? PATS.map((p) => 'pat:' + p.id) : set === 1 ? LIGHT : BASIC;
+      swatches.length = 0;
+      pal.replaceChildren(...list.map((val) => {
+        const pat = val.startsWith('pat:') && PATS.find((p) => 'pat:' + p.id === val);
+        const b = G.h('button', { class: 'sw' + (val === W ? ' white' : ''), style: 'background:' + (pat ? pat.css : val), 'aria-label': pat ? pat.name : (NAMES[val] || '색'), title: pat ? pat.name : (NAMES[val] || ''),
+          'aria-pressed': String(!erasing && val === color), onclick: () => { color = val; erasing = false; G.sfx.tap(); swatches.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); eraser.setAttribute('aria-pressed', 'false'); } });
+        swatches.push(b); return b;
+      }));
+      if (!list.includes(color)) { color = list[0]; if (!erasing) swatches[0].setAttribute('aria-pressed', 'true'); }
+    }
+    const tabs = G.h('div', { class: 'ctabs' }, ['🎨 기본', '🌸 연한 색', '✨ 무늬'].map((t, i) => G.h('button', { class: 'ctab', 'aria-pressed': String(i === set),
+      onclick: () => { set = i; G.store.set('coloring-set', i); G.sfx.tap(); [...tabs.children].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); drawPalette(); } }, t)));
+    const tool = (ic, label, fn, extra = {}) => G.h('button', Object.assign({ class: 'btn alt ctool', onclick: fn, 'aria-label': label }, extra), ic, G.h('span', { class: 'tl' }, ' ' + label));
+    const brushB = tool('🖌️', '붓', () => { brush = !brush; G.sfx.tap(); brushB.setAttribute('aria-pressed', String(brush)); hintT.textContent = brush ? ' · 문질러 칠해요' : ' · 눌러서 칸을 채워요'; }, { 'aria-pressed': 'false' });
+    const eraser = tool('🧽', '지우개', () => { erasing = !erasing; G.sfx.tap(); eraser.setAttribute('aria-pressed', String(erasing)); swatches.forEach((x) => x.setAttribute('aria-pressed', String(!erasing && x.title === (NAMES[color] || PATS.find((p) => 'pat:' + p.id === color)?.name)))); }, { 'aria-pressed': 'false' });
+    const back = tool('↶', '되돌리기', () => { const last = undo.pop(); if (!last) return; G.sfx.tap(); ctx.putImageData(last, 0, 0); });
+    const clearAll = tool('🗑️', '모두 지우기', () => { G.sfx.tap(); snap(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, SZ, SZ); });
+    const pick = tool('🖼️', '그림 고르기', () => { G.sfx.tap(); openPicker(root, pic); });
+    const save = tool('💾', '저장', () => { G.sfx.tap(); const c = document.createElement('canvas'); c.width = c.height = SZ; const g = c.getContext('2d'); g.drawImage(cc, 0, 0); g.drawImage(lc, 0, 0); download(c, pic.n); });
+    const doneBtn = tool('✅', '다 했어요', () => finish(), { hidden: true });
+    function updateDone() { doneBtn.hidden = fills < 5; }
+    function finish() { if (done) return; done = true; clearTimeout(timer); timer = setTimeout(() => G.win({ stars: 2, text: pic.n + ' 원화를 멋지게 칠했어요!' }), 300); }
+    const tools = G.h('div', { class: 'ctools' }, pick, back, brushB, eraser, clearAll, save, doneBtn);
+    const hintT = G.h('span', { class: 'chm' }, ' · 눌러서 칸을 채워요');
+    const hint = G.h('div', { class: 'hint must chint' }, G.h('span', { class: 'cht' }, '🖤 ' + pic.n, hintT));
+    drawPalette();
+    root.classList.add('cgame');
+    root.append(hint, G.h('div', { class: 'cl' }, art, tabs, G.h('div', { class: 'cmid' }, pal), tools));
+    return () => clearTimeout(timer);
+  }
 
   G.register({
-    id: 'coloring', name: '색칠하기', desc: '그림 20가지', icon: '🎨', cat: 'draw', color: 'pink', variants: PICS.length,
-    start(root, { hard, v }) {
-      const pic = PICS[v];
-      let color = COLORS[0], timer = 0;
+    id: 'coloring', name: '색칠하기', desc: `그림 ${ALL.length}장 · 흑백 원화도`, icon: '🎨', cat: 'draw', color: 'pink', variants: ALL.length, kid: true,
+    start(root, { hard, kid, v }) {
+      const pic = ALL[v];
+      if (pic.line) return startLine(root, pic, { hard, kid });
+      const u = 'cp' + (++uidN) + '-';
+      let color = BASIC[0], erasing = false, timer = 0, set = G.store.get('coloring-set', 0), done = false;
+      const undo = [];
+
       const art = G.h('div', { class: 'fitbox' });
-      art.innerHTML = `<svg class="art sq" viewBox="0 0 100 100" role="img" aria-label="${pic.n} 그림">${svgFor(pic, hard, false)}</svg>`;
-      const parts = [...art.querySelectorAll('.p')];
-      const sw = COLORS.map((c) => G.h('button', { class: 'sw' + (c === W ? ' white' : ''), style: 'background:' + c, 'aria-label': '색 고르기', 'aria-pressed': String(c === color),
-        onclick: () => { color = c; G.sfx.tap(); sw.forEach((b, i) => b.setAttribute('aria-pressed', String(COLORS[i] === c))); } }));
-      const reset = G.h('button', { class: 'btn alt', onclick: () => { parts.forEach((p) => { p.style.fill = ''; delete p.dataset.c; }); G.sfx.tap(); } }, '🧽 지우기');
-      parts.forEach((p) => p.addEventListener('click', () => {
-        if (hard && p.dataset.s !== color) { G.sfx.bad(); p.classList.remove('bad'); void p.getBoundingClientRect(); p.classList.add('bad'); return; }
-        p.style.fill = color; p.dataset.c = '1'; G.sfx.pop();
-        if (parts.every((x) => x.dataset.c)) { clearTimeout(timer); timer = setTimeout(() => G.win({ stars: hard ? 3 : 1, text: pic.n + ' 그림을 다 칠했어요!' }), 500); }
-      }));
-      const hint = G.h('div', { class: 'hint must' }, hard ? `🎨 ${pic.n} · 견본과 똑같은 색으로 칠해요` : `🎨 ${pic.n} · 마음대로 칠해요`);
-      let body = art;
-      if (hard) {
-        const sample = G.h('div', { class: 'sample' }, '견본');
-        sample.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-label="견본">${svgFor(pic, true, true)}</svg>`);
-        body = G.h('div', { class: 'colorrow' }, sample, art);
+      art.innerHTML = `<svg class="art sq" viewBox="0 0 100 100" role="img" aria-label="${pic.n} 그림"><defs>${PATS.map((p) => p.def(u)).join('')}</defs>` +
+        `<rect width="100" height="100" fill="#fff"/>${svgFor(pic, hard, 'paint')}</svg>`;
+      const svg = art.firstChild, parts = [...svg.querySelectorAll('.p')];
+      const used = [...new Set(parts.map((p) => p.dataset.s))];
+
+      const how = kid ? ' · 누르면 색이 짠!' : hard ? ' · 견본과 똑같은 색으로' : ' · 마음대로 칠해요';
+      const hint = G.h('div', { class: 'hint must chint' }, G.h('span', { class: 'cht' }, (kid ? '🪄 ' : hard ? '🔥 ' : '🎨 ') + pic.n, G.h('span', { class: 'chm' }, how)));
+      if (!hard && !kid) {
+        const chip = G.h('button', { class: 'cmis', onclick: () => { G.sfx.tap(); chip.textContent = '🎯 ' + G.pick(MISSIONS); chip.classList.add('on'); } }, '🎯 미션');
+        hint.append(chip);
       }
-      root.append(hint, body, G.h('div', { class: 'palette' }, sw, reset));
+
+      // 칠하기·되돌리기
+      const progress = () => parts.filter((x) => x.dataset.c).length / parts.length;
+      function setFill(p, fill) {
+        undo.push([p, p.style.fill, p.dataset.c]);
+        if (fill) { p.style.fill = fill; p.dataset.c = '1'; } else { p.style.fill = ''; delete p.dataset.c; }
+        updateDone();
+      }
+      function finish() {
+        if (done) return; done = true; clearTimeout(timer);
+        timer = setTimeout(() => G.win({ stars: hard ? 3 : kid ? 1 : 2, text: pic.n + ' 그림을 다 칠했어요!' }), 450);
+      }
+      function updateDone() {
+        if (doneBtn) doneBtn.hidden = !(progress() >= 0.6);
+        if (parts.every((x) => x.dataset.c)) finish();
+      }
+      parts.forEach((p) => p.addEventListener('click', () => {
+        if (done) return;
+        if (erasing) { if (p.dataset.c) { setFill(p, ''); G.sfx.tap(); } return; }
+        if (kid) { if (p.dataset.c) return; setFill(p, p.dataset.s); G.sfx.pop(); return; }
+        if (hard && p.dataset.s !== color) { G.sfx.bad(); p.classList.remove('bad'); void p.getBoundingClientRect(); p.classList.add('bad'); return; }
+        const fill = color.startsWith('pat:') ? `url(#${u}${color.slice(4)})` : color;
+        if (p.style.fill === fill) return;
+        setFill(p, fill); G.sfx.pop();
+      }));
+
+      // 팔레트
+      const pal = G.h('div', { class: 'cpal' });
+      const swatches = [];
+      function pickSw(val, b) {
+        color = val; erasing = false; G.sfx.tap();
+        swatches.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        eraser.setAttribute('aria-pressed', 'false');
+      }
+      function drawPalette() {
+        const list = hard ? [...BASIC, ...LIGHT].filter((c) => used.includes(c)) : set === 2 ? PATS.map((p) => 'pat:' + p.id) : set === 1 ? LIGHT : BASIC;
+        swatches.length = 0;
+        pal.replaceChildren(...list.map((val) => {
+          const pat = val.startsWith('pat:') && PATS.find((p) => 'pat:' + p.id === val);
+          const b = G.h('button', { class: 'sw' + (val === W ? ' white' : ''), style: 'background:' + (pat ? pat.css : val), 'aria-label': pat ? pat.name : (NAMES[val] || '색'),
+            title: pat ? pat.name : (NAMES[val] || ''), 'aria-pressed': String(!erasing && val === color), onclick: () => pickSw(val, b) });
+          swatches.push(b); return b;
+        }));
+        pal.style.setProperty('--n', list.length);
+        if (!list.includes(color) && list.length && !kid) { color = list[0]; swatches[0].setAttribute('aria-pressed', String(!erasing)); }
+      }
+      const tabs = G.h('div', { class: 'ctabs' }, ['🎨 기본', '🌸 연한 색', '✨ 무늬'].map((t, i) => G.h('button', { class: 'ctab', 'aria-pressed': String(i === set),
+        onclick: (e) => { set = i; G.store.set('coloring-set', i); G.sfx.tap(); [...tabs.children].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); drawPalette(); } }, t)));
+
+      // 도구
+      const tool = (ic, label, fn, extra = {}) => G.h('button', Object.assign({ class: 'btn alt ctool', onclick: fn, 'aria-label': label }, extra), ic, G.h('span', { class: 'tl' }, ' ' + label));
+      const eraser = tool('🧽', '지우개', () => { erasing = !erasing; G.sfx.tap(); eraser.setAttribute('aria-pressed', String(erasing)); if (erasing) swatches.forEach((x) => x.setAttribute('aria-pressed', 'false')); else drawPalette(); }, { 'aria-pressed': 'false' });
+      const back = tool('↶', '되돌리기', () => {
+        const last = undo.pop(); if (!last) return; G.sfx.tap();
+        if (last === 'all') { while (undo.length && undo[undo.length - 1] !== 'mark') { const [p, f, c] = undo.pop(); p.style.fill = f; if (c) p.dataset.c = c; else delete p.dataset.c; } undo.pop(); }
+        else { const [p, f, c] = last; p.style.fill = f; if (c) p.dataset.c = c; else delete p.dataset.c; }
+        if (doneBtn) doneBtn.hidden = !(progress() >= 0.6);
+      });
+      const clearAll = tool('🗑️', '모두 지우기', () => {
+        if (!parts.some((p) => p.dataset.c)) return; G.sfx.tap();
+        const marks = parts.filter((p) => p.dataset.c).map((p) => [p, p.style.fill, p.dataset.c]);
+        undo.push('mark', ...marks, 'all');
+        parts.forEach((p) => { p.style.fill = ''; delete p.dataset.c; });
+        if (doneBtn) doneBtn.hidden = true;
+      });
+      const pick = tool('🖼️', '그림 고르기', () => { G.sfx.tap(); openPicker(root, pic); });
+      const save = tool('💾', '저장', () => { G.sfx.tap(); savePng(); });
+      const doneBtn = (!hard && !kid) ? tool('✅', '다 했어요', () => finish(), { hidden: true }) : null;
+      const tools = G.h('div', { class: 'ctools' }, pick, back, eraser, clearAll, save, doneBtn);
+
+      // 견본(어려움·아주 쉬움)
+      let sample = null;
+      if (hard || kid) {
+        sample = G.h('div', { class: 'sample csample' }, '견본');
+        sample.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-label="견본"><rect width="100" height="100" fill="#fff"/>${svgFor(pic, hard, 'sample')}</svg>`);
+      }
+      if (!kid) drawPalette();
+      root.classList.add('cgame');
+      root.append(hint, G.h('div', { class: 'cl' + (hard || kid ? ' notabs' : '') }, art, hard || kid ? null : tabs, G.h('div', { class: 'cmid' }, sample, kid ? null : pal), tools));
+
+      // 저장: 기기에 PNG 파일로만 내려받는다(어디에도 보내지 않음)
+      function savePng() {
+        const c = svg.cloneNode(true);
+        c.querySelectorAll('.p').forEach((p) => { p.setAttribute('fill', p.style.fill || '#fff'); p.setAttribute('stroke', INK); p.setAttribute('stroke-width', '1.5'); p.setAttribute('stroke-linejoin', 'round'); p.removeAttribute('style'); p.removeAttribute('class'); });
+        c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', '1024'); c.setAttribute('height', '1024');
+        const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml' }));
+        const img = new Image();
+        img.onload = () => {
+          const cv = document.createElement('canvas'); cv.width = cv.height = 1024;
+          const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024); g.drawImage(img, 0, 0, 1024, 1024); URL.revokeObjectURL(url);
+          download(cv, pic.n);
+        };
+        img.src = url;
+      }
       return () => clearTimeout(timer);
     },
   });
