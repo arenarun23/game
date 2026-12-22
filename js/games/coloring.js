@@ -7,7 +7,10 @@
   const { THEMES, ALL, BASIC, LIGHT, W } = window.COLORING;
   // 흑백 원화(선 그림) 주제를 덧붙인다 — 번호는 기존 그림 뒤로 이어진다
   if (window.COLORING_LINE) {
-    [{ id: 'tale', name: '명작 동화 원화', icon: '👑' }, { id: 'anime', name: '애니 친구', icon: '✨' }, { id: 'explore', name: '탐험 도안', icon: '🧭' }].forEach((t) => {
+    [{ id: 'tale', name: '명작 동화 원화', icon: '👑' }, { id: 'anime', name: '애니 친구', icon: '✨' }, { id: 'explore', name: '탐험 도안', icon: '🧭' },
+      { id: 'dcarn', name: '육식 공룡', icon: '🦖' }, { id: 'dherb', name: '초식 공룡', icon: '🦕' },
+      { id: 'dsea', name: '해양 파충류', icon: '🌊', note: '바다에 살던 파충류예요. 공룡과 같은 때에 살았지만 공룡은 아니에요.' },
+      { id: 'dsky', name: '하늘 익룡', icon: '🪽', note: '하늘을 날던 익룡이에요. 공룡과 같은 때에 살았지만 공룡은 아니에요.' }].forEach((t) => {
       t.pics = window.COLORING_LINE.LINE.filter((p) => p.theme === t.id); t.line = true;
       t.pics.forEach((p) => { p.i = ALL.length; ALL.push(p); }); THEMES.push(t);
     });
@@ -56,9 +59,10 @@
   // ── 공통: 그림 고르기, 내려받기 ──
   function openPicker(root, pic) {
     let cur = pic.theme;
-    const grid = G.h('div', { class: 'cgrid' });
+    const grid = G.h('div', { class: 'cgrid' }), note = G.h('div', { class: 'cnote', hidden: true });
     const fill = () => {
       const t = THEMES.find((x) => x.id === cur);
+      note.textContent = t.note ? 'ℹ️ ' + t.note : ''; note.hidden = !t.note;
       grid.replaceChildren(...t.pics.map((p) => {
         const b = G.h('button', { class: 'cthumb' + (p === pic ? ' on' : ''), onclick: () => { G.sfx.tap(); ov.remove(); G.start(G.games.find((g) => g.id === 'coloring'), p.i); } });
         b.innerHTML = p.img ? `<img src="${p.img}" alt="" loading="lazy" decoding="async">` : p.line ? lineSvg(p) : `<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#fff"/>${svgFor(p, false, 'sample')}</svg>`;
@@ -68,7 +72,7 @@
     };
     const ttabs = G.h('div', { class: 'cthemes' }, THEMES.map((t) => G.h('button', { class: 'ctab' + (t.line ? ' lt' : ''), 'aria-pressed': String(t.id === cur),
       onclick: (e) => { cur = t.id; G.sfx.tap(); [...ttabs.children].forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); fill(); } }, t.icon + ' ' + t.name + ' ' + t.pics.length)));
-    const ov = G.h('div', { class: 'cpick' }, G.h('div', { class: 'cphead' }, G.h('b', {}, `🖼️ 그림 고르기 · ${ALL.length}장`), G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); ov.remove(); } }, '✕ 닫기')), ttabs, grid);
+    const ov = G.h('div', { class: 'cpick' }, G.h('div', { class: 'cphead' }, G.h('b', {}, `🖼️ 그림 고르기 · ${ALL.length}장`), G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); ov.remove(); } }, '✕ 닫기')), ttabs, note, grid);
     root.append(ov); fill();
     const on = ttabs.querySelector('[aria-pressed=true]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
