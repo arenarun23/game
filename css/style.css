@@ -741,3 +741,5 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 @media (orientation:landscape) and (max-height:460px){.crule{font-size:14px;padding:.1rem .6rem}}
 @media (max-width:420px){.crule{font-size:14px;padding:.2rem .5rem}}
 @media (orientation:landscape) and (max-height:460px){.cl.hasex .cmid,.cl.notabs .cmid{flex-direction:row;align-items:center}.cl.notabs .cpal{grid-template-columns:repeat(4,auto)}}
+.cnote{flex:none;background:#eef7ff;border:2px solid #cde6ff;border-radius:.8rem;padding:.2rem .7rem;font-size:max(13px,.9rem);color:var(--ink)}
+.cnote[hidden]{display:none}

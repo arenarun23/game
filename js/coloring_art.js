@@ -10,5 +10,14 @@
     L('anime', 'anime-fox', '여우 귀 소녀'), L('anime', 'anime-space', '꼬마 우주인'), L('anime', 'anime-fairy', '꽃 요정'),
     L('explore', 'explore-robot', '탐사 로봇'), L('explore', 'explore-rover', '달 탐사차'), L('explore', 'explore-trex', '티라노사우루스'),
     L('explore', 'explore-dragon', '하늘 용'), L('explore', 'explore-sub', '꼬마 잠수함'), L('explore', 'explore-train', '증기 기관차'),
+    // 공룡 20장(유아·초등 저학년에게 인기 있는 공룡 위주)
+    L('dcarn', 'dino-c-trex', '티라노사우루스'), L('dcarn', 'dino-c-spino', '스피노사우루스'), L('dcarn', 'dino-c-raptor', '벨로키랍토르'),
+    L('dcarn', 'dino-c-allo', '알로사우루스'), L('dcarn', 'dino-c-carno', '카르노타우루스'),
+    L('dherb', 'dino-h-trike', '트리케라톱스'), L('dherb', 'dino-h-stego', '스테고사우루스'), L('dherb', 'dino-h-brachio', '브라키오사우루스'),
+    L('dherb', 'dino-h-ankylo', '안킬로사우루스'), L('dherb', 'dino-h-para', '파라사우롤로푸스'),
+    L('dsea', 'dino-s-mosa', '모사사우루스'), L('dsea', 'dino-s-plesio', '플레시오사우루스'), L('dsea', 'dino-s-elasmo', '엘라스모사우루스'),
+    L('dsea', 'dino-s-ichthyo', '이크티오사우루스'), L('dsea', 'dino-s-lio', '리오플레우로돈'),
+    L('dsky', 'dino-f-ptera', '프테라노돈'), L('dsky', 'dino-f-quetzal', '케찰코아틀루스'), L('dsky', 'dino-f-rhampho', '람포린쿠스'),
+    L('dsky', 'dino-f-ptero', '프테로닥틸루스'), L('dsky', 'dino-f-dimorpho', '디모르포돈'),
   ] };
 })();
