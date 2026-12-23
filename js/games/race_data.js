@@ -19,6 +19,12 @@
     { id: 'spino', n: '스피노', e: '🐊', color: 'sky', trait: '풀밭도 물길도 쌩쌩 달려요', skill: { id: 'splash', tag: '물보라', n: '물보라', e: '💦', d: '앞에 있는 차들을 물로 밀어 느리게 해요', cd: 12 }, mod: { acc: 1, max: 1.04, turn: 1, mass: 1.1, off: 0.15 } },
     { id: 'stego', n: '스테고', e: '🦕', color: 'lemon', trait: '단단한 꼬리로 막아요', skill: { id: 'wave', tag: '꼬리', n: '꼬리 휘두르기', e: '🌀', d: '주변 차들을 꼬리로 밀어내요', cd: 13 }, mod: { acc: 0.95, max: 1, turn: 0.95, mass: 1.25, off: 0.05 } },
     { id: 'rapt', n: '랩터', e: '🦎', color: 'orange', trait: '빠르고 날쌔요', skill: { id: 'sprint', tag: '사냥', n: '사냥 질주', e: '💨', d: '잠깐 번개처럼 달려요', cd: 9 }, mod: { acc: 1.15, max: 1.05, turn: 1.1, mass: 0.8, off: 0 } },
+    // ⭐ 별로 여는 새 친구(at = 필요한 별 수). 목록 맨 뒤에 붙여서 예전에 저장한 번호가 바뀌지 않게 한다.
+    { id: 'panda', n: '판다푸', e: '🐼', color: 'mint', at: 30, trait: '느긋하지만 아주 튼튼해요', skill: { id: 'bubble', tag: '방울', n: '비눗방울', e: '🫧', d: '둘레 차들이 방울에 붙어 느려져요', cd: 12 }, mod: { acc: 0.95, max: 1, turn: 1, mass: 1.25, off: 0.05 } },
+    { id: 'uni', n: '유니', e: '🦄', color: 'lilac', at: 80, trait: '무지개 힘으로 쌩 달려요', skill: { id: 'rainbow', tag: '무지개', n: '무지개 질주', e: '🌈', d: '방패를 쓰고 쌩 달려요', cd: 14 }, mod: { acc: 1.1, max: 1.03, turn: 1.05, mass: 1, off: 0 } },
+    { id: 'dragon', n: '용용이', e: '🐲', color: 'orange', at: 150, trait: '불꽃처럼 빨라요', skill: { id: 'thunder', tag: '번개', n: '번개 구름', e: '🌩️', d: '앞에 있는 차들이 번개에 놀라 빙글 돌아요', cd: 13 }, mod: { acc: 1.05, max: 1.05, turn: 1, mass: 1.1, off: 0 } },
+    { id: 'octo', n: '쭈쭈', e: '🐙', color: 'peach', at: 250, trait: '미끌미끌 얼음길도 문제없어요', skill: { id: 'oil', tag: '먹물', n: '먹물 웅덩이', e: '🖤', d: '밟으면 미끄러져요', cd: 10 }, mod: { acc: 1, max: 1, turn: 1.15, mass: 1, off: 0.1, ice: true } },
+    { id: 'robo', n: '로보', e: '🤖', color: 'sky', at: 400, trait: '똑똑해서 아이템을 잘 뽑아요', skill: { id: 'gift', tag: '선물', n: '선물 뽑기', e: '🎁', d: '아이템 카드를 두 장까지 바로 받아요', cd: 15 }, mod: { acc: 1.08, max: 1.02, turn: 1.1, mass: 1, off: 0 } },
   ];
 
   // 차: 능력치(st) + 전용 스킬. bars = 화면에 보여 줄 별점(속도·가속·핸들·튼튼)
@@ -312,5 +318,12 @@
     return { def, M, ds, pts, hw, len: L, minR, relaxed, hgt, slope, dust, space: def.space || null, v3d: !!def.v3d, boxes, haz, decos, bounds: { x0, x1, y0, y1 } };
   }
 
-  window.RaceData = { CHARS, CARS, TRACKS_EASY, TRACKS_HARD, buildTrack };
+  // ⭐ 별로 여는 '스킬 가방' 스킬: 모으면 어느 캐릭터든 자기 스킬 대신 고를 수 있다
+  const BAG = [
+    { id: 'bubble', tag: '방울', n: '비눗방울', e: '🫧', d: '둘레 차들이 방울에 붙어 느려져요', cd: 12, at: 20 },
+    { id: 'rainbow', tag: '무지개', n: '무지개 질주', e: '🌈', d: '방패를 쓰고 쌩 달려요', cd: 14, at: 60 },
+    { id: 'thunder', tag: '번개', n: '번개 구름', e: '🌩️', d: '앞에 있는 차들이 번개에 놀라 빙글 돌아요', cd: 13, at: 120 },
+    { id: 'gift', tag: '선물', n: '선물 뽑기', e: '🎁', d: '아이템 카드를 두 장까지 바로 받아요', cd: 15, at: 200 },
+  ];
+  window.RaceData = { CHARS, CARS, BAG, TRACKS_EASY, TRACKS_HARD, buildTrack };
 })();

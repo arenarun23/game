@@ -473,7 +473,7 @@ html[data-game=race] .rbtn small{font-size:max(12px,clamp(.6rem,2.4vmin,.85rem))
 .hrow b .faceimg{width:1.15em;height:1.15em}
 
 /* 폰 세로: 캐릭터·차가 10개를 넘으면 2열로 두고 그림 + 이름만 보여 준다(설명은 사용법·고른 뒤 화면에서) */
-.pickgrid.row.dense{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:.6rem .35rem;padding:2px 0 7px;box-sizing:border-box} /* 줄 사이·맨 아래에 카드 그림자(4px) 자리를 남겨 잘리지 않게 */
+.pickgrid.row.dense{grid-template-columns:repeat(var(--c,2),1fr);grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:.6rem .35rem;padding:2px 0 7px;box-sizing:border-box} /* 줄 사이·맨 아래에 카드 그림자(4px) 자리를 남겨 잘리지 않게 */
 .pickgrid.row.dense .card.pk{grid-template-columns:38% 1fr;grid-template-rows:1fr;padding:.15rem .35rem;column-gap:.25rem}
 .pickgrid.row.dense .pk .ic{grid-row:1;font-size:clamp(1.8rem,62cqh,3rem)}
 .pickgrid.row.dense .pk .nm{grid-row:1;align-self:center}
@@ -743,3 +743,45 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 @media (orientation:landscape) and (max-height:460px){.cl.hasex .cmid,.cl.notabs .cmid{flex-direction:row;align-items:center}.cl.notabs .cpal{grid-template-columns:repeat(4,auto)}}
 .cnote{flex:none;background:#eef7ff;border:2px solid #cde6ff;border-radius:.8rem;padding:.2rem .7rem;font-size:max(13px,.9rem);color:var(--ink)}
 .cnote[hidden]{display:none}
+
+/* ───── 레이싱: 별로 여는 새 친구·스킬 + 미니게임 ───── */
+.card.pk.locked{opacity:.62;filter:grayscale(.65)}
+.over.unl{gap:.6rem}
+.unlrow{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+.unlc{display:flex;flex-direction:column;align-items:center;gap:.1rem;width:clamp(4.6rem,24vmin,6.4rem);padding:.4rem .3rem;border-radius:1rem;background:#fff3b0;box-shadow:0 4px 0 rgba(0,0,0,.15);animation:pop .5s}
+.unlc .ic{font-size:clamp(1.9rem,10vmin,3rem);line-height:1.1}
+.unlc .nm{font-weight:900;font-size:clamp(.85rem,3.6vmin,1.1rem);color:#4a3b2a}
+.unlc .ds{font-size:.75rem;color:#8a7a63}
+.mgpage{width:100%;height:100%;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+.mgplay{flex:1;min-height:0;display:flex;flex-direction:column;gap:.5rem;align-items:stretch}
+.mgi{text-align:center}
+.mggrid{width:100%;height:100%;display:grid;gap:.7rem;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr)}
+.mgb{min-height:44px;border:0;border-radius:1.2rem;background:#dfe6ee;box-shadow:0 4px 0 rgba(0,0,0,.18);font-size:clamp(2.2rem,18cqmin,5rem);display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.mgb.glow{background:#fff3b0;box-shadow:0 0 0 .35rem #ffc400,0 0 1.4rem #ffc400;transform:scale(1.04)}
+.mgb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.mp.p0{background:#ffb3b3}.mp.p1{background:#fff0a3}.mp.p2{background:#b8f0c0}.mp.p3{background:#b3d4ff}
+.mp.glow{filter:brightness(1.15) saturate(1.4)}
+.fuelw{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.fcar{font-size:clamp(3rem,20vmin,6rem);line-height:1}
+.fbar{position:relative;width:min(90%,32rem);height:clamp(2.2rem,9vmin,3.4rem);border-radius:2rem;background:#e7edf4;box-shadow:inset 0 3px 6px rgba(0,0,0,.2);overflow:hidden}
+.fbar .fzone{position:absolute;top:0;bottom:0;background:rgba(46,204,113,.55);border-inline:3px solid #27ae60}
+.fbar .ffill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffb347,#ff7e5f)}
+.fbtn{min-height:56px;font-size:1.3rem;touch-action:none;user-select:none;align-self:center;padding-inline:2rem}
+.dbox{padding:0}
+.dcv{width:100%;height:100%;display:block;border-radius:1rem;touch-action:none}
+.mgd{min-width:5.5rem;min-height:52px;font-size:1.4rem}
+.sbody{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;flex:1;min-height:0}
+.sl{font-size:clamp(2.4rem,14vmin,4.2rem)}
+.sq{font-size:clamp(2rem,12vmin,4rem);font-weight:900;color:#4a3b2a}
+.strack{position:relative;height:clamp(2.4rem,9vmin,3.4rem);margin:0 .5rem;border-radius:1rem;background:linear-gradient(#8a96a6,#6b7a8f)}
+.strack .scar{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:clamp(1.8rem,7vmin,2.6rem);transition:left .6s ease}
+.strack .sflag{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);font-size:clamp(1.6rem,6vmin,2.2rem)}
+.sch{display:flex;gap:.6rem;justify-content:center}
+.sbtn{min-width:5.2rem;min-height:56px;font-size:1.6rem}
+.sbtn.no{opacity:.35}
+@media (prefers-reduced-motion:reduce){.strack .scar{transition:none}.unlc{animation:none}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+html[data-game=race] .pickgrid.row.dense.d3 .card.pk{grid-template-columns:34% 1fr;padding:.1rem .2rem;column-gap:.15rem}
+html[data-game=race] .pickgrid.row.dense.d3 .pk .ic{font-size:clamp(1.6rem,56cqh,2.4rem)}
+html[data-game=race] .pickgrid.row.dense.d3 .pk .nm{font-size:max(15px,clamp(.95rem,22cqh,1.15rem));word-break:keep-all}
+@media (max-width:420px) and (orientation:portrait){html[data-game=race] .palette:has(.btn+.btn+.btn+.btn){gap:.2rem}html[data-game=race] .palette:has(.btn+.btn+.btn+.btn) .btn{padding-left:.45rem;padding-right:.45rem;font-size:.92rem}}

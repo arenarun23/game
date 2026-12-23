@@ -64,6 +64,7 @@
     o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + d + 0.03);
   }
   G.sfx = {
+    note: (f, d) => tone(f, 0, d || 0.3, 'triangle'),
     tap: () => tone(660, 0, 0.08, 'triangle'),
     pop: () => tone(520, 0, 0.1, 'square', 0.07),
     flip: () => tone(440, 0, 0.07, 'triangle'),

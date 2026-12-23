@@ -166,15 +166,17 @@
         if (stopFn) { stopFn(); stopFn = null; }
         clearTabs();
         const land = innerWidth > innerHeight * 1.05, n = items.length;
-        const dense = !land && step <= 2 && n > 9, c = dense ? 2 : land ? (n <= 4 ? n : n <= 10 ? Math.ceil(n / 2) : Math.ceil(n / 3)) : (n > 8 ? 3 : 2), r = Math.ceil(n / c);
+        const dense = !land && step <= 2 && n > 9, c = dense ? (n > 16 ? 3 : 2) : land ? (n <= 4 ? n : n <= 10 ? Math.ceil(n / 2) : Math.ceil(n / 3)) : (n > 8 ? 3 : 2), r = Math.ceil(n / c);
         const rowMode = !land && step <= 2, many = !land && (step === 3 ? n > ((extra && extra.querySelectorAll && extra.querySelectorAll('.spopt').length >= 2) ? 8 : 12) : n > 5); // 세로 우주 탭(옵션 줄이 둘): 8개 넘으면 2열로 넘겨 본다 // 폰 세로에서 경기장이 8개를 넘으면 2열로 두고 아래로 넘겨 본다 // 폰 세로: 캐릭터·차는 카드를 한 줄씩(왼쪽 그림, 오른쪽 글자)으로 넓게
-        const grid = G.h('div', { class: 'pickgrid' + (rowMode ? ' row' : '') + (dense ? ' dense' : '') + (land && n > 10 ? ' lt' : '') + (many ? ' many' : ''), style: rowMode ? (dense ? `--c:2;--r:${r}` : `--c:1;--r:${n}`) : `--c:${c};--r:${r}` }, items.map((it, i) =>
+        const grid = G.h('div', { class: 'pickgrid' + (rowMode ? ' row' : '') + (dense ? ' dense' + (c > 2 ? ' d3' : '') : '') + (land && n > 10 ? ' lt' : '') + (many ? ' many' : ''), style: rowMode ? (dense ? `--c:${c};--r:${r}` : `--c:1;--r:${n}`) : `--c:${c};--r:${r}` }, items.map((it, i) =>
           G.h('button', { class: 'card pk c-' + it.color + (typeof it.ic === 'string' ? '' : ' trk'), 'aria-pressed': String(i === cur), onclick: (e) => { G.sfx.tap(); portraitFull(); const me = e.currentTarget; me.parentNode.querySelectorAll('.pk').forEach((x) => x.setAttribute('aria-pressed', String(x === me))); G.pressThen(me, () => onPick(i)); } },
             G.h('span', { class: 'ic' + (typeof it.ic === 'string' && FACES[it.ic] ? ' face' : '') }, typeof it.ic === 'string' && FACES[it.ic] ? faceImg(it.ic) : it.ic), G.h('span', Object.assign({ class: 'nm' }, typeof it.ic === 'string' && !FACES[it.ic] ? { 'data-e': it.ic } : {}), it.nm), G.h('span', { class: 'ds' }, ...it.ds))));
         const kids = [G.h('div', { class: 'hint must' }, `🏁 ${step}/3 · ${title}`), extra || null, G.h('div', { class: 'fitbox' }, grid)];
         kids.push(G.h('div', { class: 'palette' }, onBack ? G.h('button', { class: 'btn alt', onclick: onBack }, '◀ 이전') : null,
           G.h('button', { class: 'btn alt', onclick: () => helpOverlay(root, D.CHARS[sel.ch], D.CARS[sel.car]) }, '❓ 사용법'),
           G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); showRewards(step === 1 ? showChars : step === 2 ? showCars : showTracks); } }, '🏅 내 보상'),
+          step === 1 ? G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); showUnlock(showChars); } }, '🔓 친구') : null,
+          step === 1 ? G.h('button', { class: 'btn alt', onclick: () => { G.sfx.tap(); showMini(showChars); } }, '🎮 게임') : null,
           step === 3 && glOK() ? gfxBtn() : null));
         pickRedo = step === 1 ? showChars : step === 2 ? showCars : showTracks; // 화면을 돌리면 이 화면을 다시 그린다
         root.replaceChildren(...kids.filter(Boolean));
@@ -186,11 +188,23 @@
         G.navPush(back);
         window.RaceReward.page(root, { carColor: D.CARS[sel.car].color, chEmoji: D.CHARS[sel.ch].e, onBack: () => G.navBack(back) });
       }
+      function showUnlock(back) {
+        pickRedo = () => showUnlock(back); clearTabs(); if (stopFn) { stopFn(); stopFn = null; }
+        G.navPush(back); window.RaceUnlock.page(root, { onBack: () => G.navBack(back) });
+      }
+      function showMini(back) {
+        pickRedo = () => showMini(back); clearTabs(); if (stopFn) { stopFn(); stopFn = null; }
+        G.navPush(back); window.RaceMini.page(root, { onBack: () => G.navBack(back) });
+      }
       const clearTabs = () => { const o = document.querySelector('.subbar .tabs'); if (o) o.remove(); }; // 가로 화면에선 2D/3D 탭을 위 모드 줄로 옮겨 둔다
       const br = (t, cls) => G.h('span', { class: 'ln' + (cls ? ' ' + cls : '') }, t);
       function showChars() {
-        pick(1, '캐릭터를 골라요', D.CHARS.map((c) => ({ ic: c.e, nm: c.n, color: c.color, ds: [br('⭐ ' + c.trait), br(`${c.skill.e} 스킬: ${c.skill.n}`), br(c.skill.d, 'sd')] })), sel.ch,
-          (i) => { sel.ch = i; G.navPush(showChars); showCars(); }, null);
+        const U = window.RaceUnlock;
+        if (window.RaceMini) window.RaceMini.stop();
+        pick(1, '캐릭터를 골라요', D.CHARS.map((c) => U.charOk(c) ? { ic: c.e, nm: c.n, color: c.color, ds: [br('⭐ ' + c.trait), br(`${c.skill.e} 스킬: ${c.skill.n}`), br(c.skill.d, 'sd')] }
+          : { ic: c.e, nm: c.n, color: c.color + ' locked', ds: [br(`🔒 ⭐ ${c.at}`), br('모으면 열려요', 'sd')] }), sel.ch,
+          (i) => { const c = D.CHARS[i]; if (!U.charOk(c)) { showChars(); U.lockedInfo(root, c); return; } sel.ch = i; G.navPush(showChars); showCars(); }, null);
+        U.celebrate(root, U.fresh());
       }
       function showCars() {
         pick(2, '차를 골라요', D.CARS.map((c) => ({ ic: c.e, nm: c.n, color: c.ui, ds: [br('⭐ ' + c.trait), br(`${c.skill.e} 스킬: ${c.skill.n}`), br(`속도 ★${c.bars[0]}  가속 ★${c.bars[1]}`, 'st'), br(`핸들 ★${c.bars[2]}  튼튼 ★${c.bars[3]}`, 'st'), br(c.skill.d, 'sd')] })), sel.car,
@@ -266,7 +280,7 @@
         const racers = orderN.map(([ci, cr], i) => mk(ci, cr, i === 0, slots[i]));
         const me = racers[0];
         function mk(ci, cr, isPlayer, slot) {
-          const ch = D.CHARS[ci], car = D.CARS[cr], idx = (M - 3 - Math.floor(slot / 2) * 6 - (slot % 2) * 2 + M) % M, c = P[idx], lat = (slot % 2 ? 0.45 : -0.45) * hw;
+          const ch0 = D.CHARS[ci], bag = isPlayer ? window.RaceUnlock.equipped() : null, ch = bag ? Object.assign({}, ch0, { skill: bag }) : ch0, car = D.CARS[cr], idx = (M - 3 - Math.floor(slot / 2) * 6 - (slot % 2) * 2 + M) % M, c = P[idx], lat = (slot % 2 ? 0.45 : -0.45) * hw;
           const cs = isPlayer ? window.RaceReward.cos() : null;
           return { ch, car, col: (cs && cs.color.c) || car.color, hat: cs && cs.hat.e, trail: cs && cs.trail.e, tr: [], trT: 0, dust: [], dT: 0, isPlayer, tire: isPlayer && tireOn ? spo.tireStart : 'all', pitPhase: null, pitT: 0, airMax: 0, plow: !!ch.mod.plow, plowCd: 0, hop: 0, maxV: BASE_V * car.st.speed * ch.mod.max, acc: BASE_ACC * car.st.acc * ch.mod.acc, turn: BASE_TURN * car.st.turn * ch.mod.turn, mass: car.st.mass * ch.mod.mass,
             offF: 0.45 + (car.st.off || 0) + (ch.mod.off || 0), iceImm: !!ch.mod.ice, x: c.x + c.nx * lat, y: c.y + c.ny * lat, h: Math.atan2(c.ty, c.tx), px: c.x + c.nx * lat, py: c.y + c.ny * lat, ph: Math.atan2(c.ty, c.tx), dx: 0, dy: 0, dh: 0, vx: 0, vy: 0, v: 0, idx, lap: 0, prog: idx, prevIdx: idx,
@@ -444,6 +458,12 @@
             case 'zig': r.slip = 1.7; r.boost = Math.max(r.boost, 1.5); r.boostMul = 1.45; break;
             case 'hop': r.air = r.airMax = JUMP * GK; r.hop = JUMP * GK * 1.25; r.boost = Math.max(r.boost, 0.5); r.boostMul = 1.2; break; // 뛰어서 다른 차 위를 지나간다
             case 'magnet': if (!give(r, randItem(r))) r.boost = Math.max(r.boost, 0.9); break;
+            case 'bubble': fx.push({ k: 'ring', x: r.x, y: r.y, t: 0, life: 0.55 });
+              for (const o of racers) if (o !== r) { const d = Math.hypot(o.x - r.x, o.y - r.y); if (d < 300 && hit(o, 'spin', 0.5)) { o.vx *= 0.35; o.vy *= 0.35; } } break;
+            case 'rainbow': r.boost = Math.max(r.boost, 1.8); r.boostMul = 1.5; r.shield = Math.max(r.shield, 2); break;
+            case 'thunder': fx.push({ k: 'ring', x: r.x, y: r.y, t: 0, life: 0.6 });
+              for (const o of racers) if (o !== r) { const dx = o.x - r.x, dy = o.y - r.y, d = Math.hypot(dx, dy); if (d < 640 && dx * Math.cos(r.h) + dy * Math.sin(r.h) > 0) hit(o, 'spin', 0.8); } break;
+            case 'gift': { let n = 0; for (let k = 0; k < 2; k++) if (give(r, randItem(r))) n++; if (!n) r.boost = Math.max(r.boost, 0.9); } break;
           }
           r.cd[slot] = sk.cd; if (r.isPlayer) { G.sfx.ok(); toast(sk.e + ' ' + sk.n + '!'); } return true;
         }
@@ -467,7 +487,7 @@
           const p = hard ? 0.7 : kid ? 0.12 : 0.4;
           if (rnd() < p) for (let i = 0; i < r.slots.length; i++) { const it = r.slots[i]; if (!it) continue; if (it === 'missile' ? near(600, true) : it === 'banana' ? near(260, false) : curve < 0.3) { useItem(r, i); break; } }
           for (const s of [0, 1]) { if (r.cd[s] > 0 || rnd() > p * 0.6) continue; const id = (s === 0 ? r.ch : r.car).skill.id;
-            if ((id === 'dash' || id === 'turbo' || id === 'express' || id === 'sprint') && curve < 0.25) useSkill(r, s); else if ((id === 'claw' || id === 'splash') && near(id === 'claw' ? 340 : 380, true)) useSkill(r, s); else if (id === 'siren' && near(300, false)) useSkill(r, s); else if (id === 'roar' && near(420, true)) useSkill(r, s); else if (id === 'shield' && near(180)) useSkill(r, s);
+            if ((id === 'dash' || id === 'turbo' || id === 'express' || id === 'sprint' || id === 'rainbow' || id === 'gift') && curve < 0.25) useSkill(r, s); else if (id === 'thunder' && near(480, true)) useSkill(r, s); else if (id === 'bubble' && near(240)) useSkill(r, s); else if ((id === 'claw' || id === 'splash') && near(id === 'claw' ? 340 : 380, true)) useSkill(r, s); else if (id === 'siren' && near(300, false)) useSkill(r, s); else if (id === 'roar' && near(420, true)) useSkill(r, s); else if (id === 'shield' && near(180)) useSkill(r, s);
             else if ((id === 'trap' || id === 'oil' || id === 'pit') && near(260, false)) useSkill(r, s); else if (id === 'hop' && near(200, true)) useSkill(r, s); else if (id === 'ice' && near(450, true)) useSkill(r, s);
             else if (id === 'wave' && near(170)) useSkill(r, s); else if (id === 'magnet' && hasFree(r)) useSkill(r, s); }
         }
@@ -787,7 +807,7 @@
       }
 
       if (pendingTrack !== null) { sel.tr = pendingTrack; pendingTrack = null; G.store.set('race:sel', sel); G.navPush(showTracks); startRace(); } else showChars();
-      return () => { removeEventListener('resize', onResize); removeEventListener('orientationchange', onResize); clearTimeout(rzT); delete document.documentElement.dataset.game; if (stopFn) stopFn(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
+      return () => { if (window.RaceMini) window.RaceMini.stop(); removeEventListener('resize', onResize); removeEventListener('orientationchange', onResize); clearTimeout(rzT); delete document.documentElement.dataset.game; if (stopFn) stopFn(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
     },
   });
 })();
