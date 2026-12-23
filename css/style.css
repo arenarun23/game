@@ -679,7 +679,7 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 
 /* 색칠하기 2026-12: 그림 108장, 옆(가로)·아래(세로) 도구판, 그림 고르기 */
 .cgame{gap:.4rem}
-.chint{display:flex!important;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap;min-height:0;font-size:max(15px,1.05rem)}
+.hint.must.chint{display:flex!important;align-items:center;justify-content:center;gap:.5rem;flex-wrap:nowrap;min-height:0;font-size:max(15px,1.05rem)}
 .cmis{background:#fff4d6;border:2px solid #f3d27a;border-radius:2rem;padding:.15rem .8rem;min-height:36px;font-size:max(14px,.95rem);color:var(--ink)}
 .cmis.on{background:#fff;border-style:dashed;white-space:normal}
 .cl{flex:1;min-height:0;display:grid;gap:.55rem .7rem;grid-template-columns:minmax(0,1fr) clamp(11.5rem,27vw,17rem);grid-template-rows:1fr auto auto auto 1fr;
@@ -785,3 +785,29 @@ html[data-game=race] .pickgrid.row.dense.d3 .card.pk{grid-template-columns:34% 1
 html[data-game=race] .pickgrid.row.dense.d3 .pk .ic{font-size:clamp(1.6rem,56cqh,2.4rem)}
 html[data-game=race] .pickgrid.row.dense.d3 .pk .nm{font-size:max(15px,clamp(.95rem,22cqh,1.15rem));word-break:keep-all}
 @media (max-width:420px) and (orientation:portrait){html[data-game=race] .palette:has(.btn+.btn+.btn+.btn){gap:.2rem}html[data-game=race] .palette:has(.btn+.btn+.btn+.btn) .btn{padding-left:.45rem;padding-right:.45rem;font-size:.92rem}}
+/* 색칠하기 2026-12-23: 확대·남은 칸·내 그림 */
+.zin{position:absolute;inset:0;transform-origin:0 0}
+.abox{position:relative;background:#fff;border-radius:1rem;box-shadow:0 0 0 3px var(--line);overflow:hidden;touch-action:none}
+.abox .art{display:block;width:100%;height:100%;box-shadow:none;border-radius:0}
+.lbox{touch-action:none}
+.lbox.todo .zin{background:radial-gradient(circle,#c9bfda 1px,transparent 1.4px) 0 0/10px 10px,#fff}
+.cq{flex:none;min-width:44px;min-height:44px;padding:0 .5rem;border-radius:1.2rem;background:#fff;border:2px solid var(--line);font-size:max(15px,1rem);color:var(--ink);white-space:nowrap}
+.cq.on{background:#e8f6ff;border-color:#7cc6f2}
+.cq.eye{background:#fff4d6;border-color:#f3d27a}
+.chint .crule{min-width:0;flex:0 1 auto}
+.chm.show{display:inline}
+.cping{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:4px solid #ff2d55;box-shadow:0 0 0 2px #fff;pointer-events:none;animation:cping .65s ease-in-out infinite alternate}
+@keyframes cping{from{transform:scale(.65)}to{transform:scale(1.1)}}
+.cthemes .ctab.mine{background:#fff7d1;border-color:#f3d27a}.cthemes .ctab.mine[aria-pressed=true]{background:#e0a100;border-color:#e0a100;color:#fff}
+.cprev{position:relative;width:100%;aspect-ratio:1;background:#fff;overflow:hidden;border-radius:.6rem}
+.cprev>*{position:absolute;inset:0;width:100%!important;height:100%!important}.cprev .ln{mix-blend-mode:multiply}
+.cthumb small{font-size:12px;color:#7a6f8a}
+.cview{position:absolute;inset:0;z-index:2;background:rgba(255,247,230,.99);border-radius:1rem;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:.5rem;font-size:max(16px,1.15rem)}
+.cview .fitbox{width:100%}.cview .sq{box-shadow:0 0 0 3px var(--line);border-radius:.8rem;overflow:hidden}
+.cview .row{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}.cview .btn{font-size:max(15px,1rem);padding:.3rem .8rem;min-height:44px}
+@media (prefers-reduced-motion:reduce){.cping{animation:none}}
+@media (max-height:460px){.cq{min-height:40px}}
+.chint .cht,.chint .cmis.on{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){.hint.must.chint{gap:.3rem}.chint .crule{white-space:normal;line-height:1.25;gap:0 .25rem;padding:.15rem .5rem}.cq{padding:0 .35rem}}
+.cpick,.cview{background:#fff7e6}
+@media (orientation:landscape) and (max-height:460px){.cl{grid-template-columns:minmax(0,1fr) min(22rem,43vw)}.ctools{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:.25rem}.ctool{min-width:0;padding:.2rem 0}}

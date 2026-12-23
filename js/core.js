@@ -175,14 +175,14 @@
     document.body.dataset.view = 'game';
     G.$('#title').textContent = g.name;
     const root = G.h('div', { class: 'game' });
+    const n = g.variants || 1, v = forceV != null ? forceV : G.nextVariant(g.id, n);   // keepVariant 게임은 난이도를 바꿔도 같은 문제
     const kidOn = !!(g.kid && G.kid);
     const mode = (hard, kid, label) => G.h('button', { class: 'mode', 'aria-pressed': String(hard ? G.hard : kid ? kidOn : !G.hard && !kidOn),
-      onclick: () => { if ((hard ? G.hard : kid ? kidOn : !G.hard && !kidOn)) return; G.hard = hard; G.kid = kid; G.store.set('hard', hard); G.store.set('kid', kid); G.sfx.tap(); G.start(g); } }, label);
+      onclick: () => { if ((hard ? G.hard : kid ? kidOn : !G.hard && !kidOn)) return; G.hard = hard; G.kid = kid; G.store.set('hard', hard); G.store.set('kid', kid); G.sfx.tap(); G.start(g, g.keepVariant ? v : undefined); } }, label);
     const sub = G.h('div', { class: 'subbar' }, g.kid ? mode(false, true, '🐣 아주 쉬워요') : null, mode(false, false, '🙂 쉬워요'), mode(true, false, '🔥 어려워요'),
       G.h('button', { class: 'mode refresh', 'aria-label': '새 문제', onclick: () => { G.sfx.tap(); if (refreshHook && refreshHook() === true) return; G.start(g); } }, '🔄', G.h('span', { class: 'lbl' }, ' 새로 하기')));
     stage().replaceChildren(...(g.noSub ? [root] : [sub, root]));
     refreshHook = null; // 게임마다 새로 정한다
-    const n = g.variants || 1, v = forceV != null ? forceV : G.nextVariant(g.id, n);
     stop = g.start(root, { hard: G.hard, kid: kidOn, v, n }) || null;
   }
 
