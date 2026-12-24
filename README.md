@@ -128,3 +128,12 @@ js/main.js            시작
 
 ### 🍉 과일 썰기 (`js/games/fruit.js`)
 실제 게임은 별도 저장소 `arenarun23/funin`(three.js 3D)이고 허브 주소 `/funin/` 에 배포된다. 이 저장소에는 놀이터 목록의 카드와 입구 화면(누르면 `../funin/` 으로 이동)만 있다. 게임 내용은 funin 저장소에서 고친다.
+
+### 🚀 우주 구조대 (`space.html`, 부속 파일 `space/`, 입구 `js/games/space.js`)
+갤러그 방식의 세로 슈팅 게임. 놀이터 카드 → 입구 화면 → `space.html` 로 이동한다(과일 썰기와 같은 방식). 처음엔 별도 저장소 `arenarun23/gal` 에서 만들었고, **놀이터에 나오는 것은 이 저장소의 파일**이니 여기서 고친다.
+- `space/game.js` 규칙(단계 `FLOW`, 난이도 `MODES`, 행성 이야기 `PLANETS`) · `space/skins.js` 스킨 3종 그림(스티커·색종이·도트, 직접 그린 SVG) · `space/audio.js` 소리 · `space/style.css`.
+- 난이도: 새싹(게임 오버 없음) / 탐험가(하트 5) / 우주대장(하트 3). 한 단계를 깨면 놀이터 별 +1/+2/+3.
+- `space.html` 을 하위 폴더로 옮기지 않는다: 이용 기록(`../aiedu-log.js`)이 `../api/log` 로 보내므로 `index.html` 과 같은 위치여야 한다.
+- 저장 키: `game:space`(조종사·스킨·최고 점수·행성 스티커), 소리와 별은 놀이터와 같은 `game:sound`·`game:stars`.
+- 글꼴 `space/dohyeon.woff2` 는 **쓰는 글자만** 추린 것이라, 새 글자를 넣으면 그 글자만 Jua 로 보인다. 라이선스는 `space/LICENSE-fonts.txt`.
+- 시험: `space.html?debug` 로 열면 `__gal.newGame(난이도, 단계)`·`__gal.step(프레임 수, 조종 함수)` 를 쓸 수 있다.
