@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>뿅뿅 우주 구조대</title>
+<meta name="description" content="외계인에게 붙잡힌 동물 친구들을 구하는 어린이 우주 슈팅 게임. 스티커, 색종이, 도트 세 가지 스킨으로 바꿔 가며 놀 수 있어요.">
+<meta name="theme-color" content="#1436b8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../fonts/jua.css">
+<link rel="stylesheet" href="space/style.css">
+<script src="../aiedu-log.js"></script>
+</head>
+<body data-skin="sticker">
+<a class="aiedu-home" href="../" title="AIEDU 처음으로" aria-label="AIEDU 허브로 돌아가기"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><polygon points="32,6 39.2,23.6 58,25.2 43.7,37.6 48.1,56 32,46.2 15.9,56 20.3,37.6 6,25.2 24.8,23.6" fill="#ff7aa8" stroke="#ff7aa8" stroke-width="6" stroke-linejoin="round"/><ellipse cx="25.5" cy="33" rx="2.4" ry="3.2" fill="#4a3426"/><ellipse cx="38.5" cy="33" rx="2.4" ry="3.2" fill="#4a3426"/><ellipse cx="20.5" cy="39.5" rx="3.4" ry="2.1" fill="#ff4f86" opacity=".5"/><ellipse cx="43.5" cy="39.5" rx="3.4" ry="2.1" fill="#ff4f86" opacity=".5"/><path d="M28 39.5q4 4.4 8 0" fill="none" stroke="#4a3426" stroke-width="2.4" stroke-linecap="round"/></svg></a>
+<script>
+/* AIEDU 복귀 아이콘 보호: 끌거나(8px 이상) 브라우저가 가로챈 동작(당겨서 새로 고침·스크롤)이나 페이지가 열린 직후 1초 안의 클릭은 무시하고, 의도한 한 번의 탭만 허브로 이동한다 */
+(function(){var a=document.querySelector('.aiedu-home');if(!a)return;var born=Date.now(),sx=0,sy=0,bad=false;
+a.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;bad=false},{passive:true});
+a.addEventListener('pointermove',function(e){if(Math.abs(e.clientX-sx)>8||Math.abs(e.clientY-sy)>8)bad=true},{passive:true});
+a.addEventListener('pointercancel',function(){bad=true},{passive:true});
+a.addEventListener('click',function(e){if(bad||Date.now()-born<1000){e.preventDefault();bad=false}});
+a.draggable=false;})();
+/* 아이폰·아이패드(사파리)에서도 누르는 동안 버튼이 내려앉아 보이게(:active 켜기) */
+document.addEventListener('touchstart',function(){},{passive:true});
+</script>
+<canvas id="cv" aria-label="게임 화면"></canvas>
+
+<div id="hud" hidden>
+  <div class="row">
+    <div id="score">0</div>
+    <div id="stage"></div>
+    <div id="hearts"></div>
+  </div>
+  <div class="tools">
+    <button id="bSkin" class="ic" aria-label="스킨 바꾸기"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.4.4-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="12" r="1.3"/><circle cx="10" cy="7.8" r="1.3"/><circle cx="15" cy="8" r="1.3"/></svg></button>
+    <button id="bPause" class="ic" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" stroke-width="4"/></svg></button>
+  </div>
+  <button id="storm" aria-label="별똥별 폭풍"><i></i><span>별똥별<br>폭풍!</span></button>
+</div>
+
+<main id="title" class="screen">
+  <div class="sheet">
+    <h1>뿅뿅 우주 구조대</h1>
+    <div class="cols">
+      <div>
+        <h2>누가 조종할까?</h2>
+        <div id="pilots" class="pick four" role="radiogroup" aria-label="조종사"></div>
+        <h2>어떤 우주로 갈까?</h2>
+        <div class="skins pick three" role="radiogroup" aria-label="스킨"></div>
+      </div>
+      <div>
+        <div id="starts">
+          <button data-mode="0"><b>새싹</b><small>유아 · 부딪혀도 괜찮아요</small></button>
+          <button data-mode="1"><b>탐험가</b><small>1~3학년 · 하트 5개</small></button>
+          <button data-mode="2"><b>우주대장</b><small>4~6학년 · 하트 3개</small></button>
+        </div>
+        <div id="book" aria-label="모은 행성 스티커"></div>
+        <p id="bookmsg">별에 도착할 때마다 행성 스티커를 모아요</p>
+      </div>
+    </div>
+  </div>
+  <a id="bList" class="ic corner" href="./" aria-label="놀이터 목록으로"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10M10 19.5v-5h4v5"/></svg></a>
+  <button id="bSound" class="ic corner" aria-label="소리 켜고 끄기"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+</main>
+
+<div id="card" class="screen" hidden><div class="sheet pop" role="dialog" aria-modal="true">
+  <img id="cImg" alt="">
+  <h2 id="cTitle"></h2>
+  <p id="cText"></p>
+  <div id="cSkins" class="skins pick three" role="radiogroup" aria-label="스킨"></div>
+  <div id="cBtns"></div>
+</div></div>
+
+<script src="space/skins.js"></script>
+<script src="space/audio.js"></script>
+<script src="space/game.js"></script>
+</body>
+</html>
