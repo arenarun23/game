@@ -25,11 +25,12 @@ const FLOW = [
   { p: 6, rows: ['oo.u.oo', 'bbbbbbb', 'oooooo', 'jjjjjjj'] }, { p: 7, boss: 2 },
 ];
 // 난이도: 새싹(유아) / 탐험가 / 우주대장 / 우주전설(매우 어려움)
+// atk: 외계인 공격 횟수 배수(급강하·총알·대왕 공격에 함께 곱한다)
 const MODES = [
-  { name: '새싹', hearts: 0, spd: .62, dive: 3.4, maxDive: 1, shoot: .15, bad: 120, waves: 2, boss: 80, gauge: 18, drop: 7, home: 1 },
-  { name: '탐험가', hearts: 5, spd: 1, dive: 1.8, maxDive: 3, shoot: .7, bad: 185, waves: 3, boss: 160, gauge: 26, drop: 9 },
-  { name: '우주대장', hearts: 3, spd: 1.28, dive: 1.1, maxDive: 5, shoot: 1.4, bad: 240, waves: 3, boss: 150, gauge: 32, drop: 12 },
-  { name: '우주전설', hearts: 2, spd: 1.5, dive: .8, maxDive: 7, shoot: 1.9, bad: 285, waves: 4, boss: 165, gauge: 34, drop: 12, pair: 1 },
+  { name: '새싹', hearts: 0, spd: .62, dive: 2, maxDive: 2, shoot: .35, bad: 120, waves: 3, boss: 80, gauge: 18, drop: 7, home: 1, atk: 1.1 },
+  { name: '탐험가', hearts: 5, spd: 1, dive: 1.8, maxDive: 3, shoot: .7, bad: 185, waves: 3, boss: 160, gauge: 26, drop: 9, atk: 1.2 },
+  { name: '우주대장', hearts: 3, spd: 1.28, dive: 1.1, maxDive: 5, shoot: 1.4, bad: 240, waves: 3, boss: 150, gauge: 32, drop: 12, atk: 1.2 },
+  { name: '우주전설', hearts: 2, spd: 1.5, dive: .8, maxDive: 7, shoot: 1.9, bad: 285, waves: 4, boss: 135, gauge: 34, drop: 12, pair: 1, atk: 1.25 },
 ];
 
 /* ── 저장 ── */
@@ -139,7 +140,7 @@ function spawnWave() {
   });
   const size = 6;
   all.reverse().forEach((e, i) => { const k = Math.floor(i / size); e.path = entry((k + G.wave * 2) % 4); e.wait = .8 + (k >> 1) * 1.5 + (i % size) * .15; n = e.wait; G.en.push(e); });
-  G.diveT = n + 1.5;
+  G.diveT = n + .5;
 }
 function spawnBonus() {
   const per = G.mode ? 7 : 5;
@@ -217,7 +218,7 @@ function update(dt) {
   G.wings.forEach((w, i) => { const k = 1 - Math.exp(-9 * dt); w.x += (clamp(G.x + (i ? 58 : -58), 22, W - 22) - w.x) * k; w.y += (Y + 24 - w.y) * k; });
   // 자동 발사
   if ((G.fire -= dt) <= 0 && !G.endT) {
-    G.fire = P.rapid > 0 ? .13 : .24; const big = P.bigp > 0, k = big ? 'big' : 'shot', d = big ? 3 : 1, r = big ? 24 : 9;
+    G.fire = Math.max(G.fire, -.05) + (P.rapid > 0 ? .11 : .2); const big = P.bigp > 0, k = big ? 'big' : 'shot', d = big ? 3 : 1, r = big ? 24 : 9;
     fireShot(G.x, Y - 55, 0, k, d, r); if (P.triple > 0) { fireShot(G.x - 10, Y - 45, -150, k, d, r); fireShot(G.x + 10, Y - 45, 150, k, d, r); }
     G.wings.forEach(w => fireShot(w.x, w.y - 36, 0, 'wshot', 1, 8)); Sound.play('shot');
   }
@@ -246,9 +247,10 @@ function update(dt) {
   }
   if ((G.diveT -= dt) <= 0 && !G.f.bonus && formed) {
     const few = formed + diving < 4; if (diving < M.maxDive + (few ? 1 : 0)) { const c = G.en.filter(e => e.st === 'form' && e.type !== 'u'); if (c.length) { const e = pickOne(c); dive(e); if (M.pair && Math.random() < .4) { const q = c.filter(o => o !== e).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0]; if (q) dive(q); } } }
-    G.diveT = M.dive * (few ? .5 : 1) * rand(.7, 1.2) / (1 + G.idx * .03 + G.loop * .2);
+    G.diveT = M.dive / (M.atk * 1.15) * (few ? .5 : 1) * rand(.7, 1.2) / (1 + G.idx * .03 + G.loop * .2);
   }
-  if ((G.shootT -= dt) <= 0) { G.shootT = 1.6 / M.shoot * rand(.7, 1.3); const c = G.en.filter(e => e.st === 'form'); if (c.length) { const e = pickOne(c); badShot(e.x, e.y + 20); } }
+  if ((G.shootT -= dt) <= 0) { G.shootT = 1.6 / M.shoot / M.atk * rand(.7, 1.3); const come = !G.boss && Math.random() < (G.mode ? .3 : .8), c = G.en.filter(e => e.st === 'form' || (come && !e.fly && e.wait <= 0 && (e.st === 'path' || e.st === 'home') && e.y > 40 && e.y < H * .45));   // 날아 들어올 때도 쏜다
+    if (c.length) { const e = pickOne(c); badShot(e.x, e.y + 20); } }
   if (G.boss) updateBoss(dt, sp);
   if (state !== 'play') return;
   // 내 별
@@ -301,7 +303,7 @@ function updateBoss(dt, sp) {
   const angry = b.hp < b.max * .5;
   b.y += (200 + Math.sin(b.t * 1.4) * 18 - b.y) * Math.min(1, dt * 1.6); b.x = W / 2 + Math.sin(b.t * (angry ? .95 : .6) * Math.max(.7, sp)) * (W / 2 - 110);
   if ((b.fire -= dt) <= 0) {
-    b.fire = (angry ? 1.7 : 2.4) / (G.mode ? Math.min(sp, 1 + G.loop * .1) : .55); const n = G.mode > 2 ? (angry ? 5 : 4) : G.mode ? (angry ? 5 : 3) : 1;
+    b.fire = (angry ? 1.7 : 2.4) / (G.mode > 2 ? 1.1 : G.M.atk) / (G.mode ? Math.min(sp, 1 + G.loop * .1) : .55); const n = G.mode > 2 ? (angry ? 5 : 4) : G.mode ? (angry ? 5 : 3) : 1;
     for (let i = 0; i < n; i++) badShot(b.x, b.y + 60, Math.PI / 2 + (i - (n - 1) / 2) * .27);
   }
   if ((b.min -= dt) <= 0) { b.min = 10; minions(); }
