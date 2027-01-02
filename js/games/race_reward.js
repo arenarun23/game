@@ -79,7 +79,7 @@
     const had = stars(), ns = Math.max(had, Math.min(1e6, o.s | 0));
     G.starCount = ns; G.store.set('stars', ns); if (G.showStars) G.showStars();
     if (o.c && typeof o.c === 'object') G.store.set('race:cos', { color: String(o.c.color || 'def'), trail: String(o.c.trail || 'none'), hat: String(o.c.hat || 'none') });
-    KEYS.forEach((k) => { const a = G.store.get('race:done:' + k, []), b = (o.d && Array.isArray(o.d[k]) ? o.d[k] : []).filter((x) => Number.isInteger(x) && x >= 0 && x < 40); G.store.set('race:done:' + k, [...new Set([...a, ...b])]); });
+    KEYS.forEach((k) => { const a = G.store.get('race:done:' + k, []), b = (o.d && Array.isArray(o.d[k]) ? o.d[k] : []).filter((x) => Number.isInteger(x) && x >= 0 && x < 80); G.store.set('race:done:' + k, [...new Set([...a, ...b])]); });
     return ns;
   }
   function transferBox(root, afterImport) {
