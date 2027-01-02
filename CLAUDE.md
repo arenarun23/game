@@ -22,3 +22,6 @@ AIEDU 허브(`arenarun23/aiedu`)의 하위 서비스. 구조와 게임 추가 �
 - **우주 구조대**(`space.html`): `index.html` 과 같은 위치에 둔다(하위 폴더로 옮기면 이용 기록 주소가 깨진다). 왼쪽 위 별 자리는 `#score{padding-left:var(--home)}` 로 비운다. 자세한 내용은 README.
 
 - **레이싱 대회 모드**(2027-01-02): `G.contest`(= 어려워요 + 더 센 컴퓨터 선수, 별 2배)는 `g.contest: true` 인 게임에만 막대에 나온다. `G.hard` 도 같이 true 이므로 기존 `hard` 분기는 그대로 타고, 대회만 다른 값은 `contest` 로 따로 가른다. 바꿀 값: `race.js` 의 `AI.mul`(1.06)·`rb`(따라잡기)·`p`(아이템 0.92)·`bonus`.
+
+- **모양 경기장**(2027-01-02): 🌈무지개 아치·💘큐피드 하트·🌳커다란 나무는 `race_data.js` `mkSpace3` 줄 **뒤**(트랙 목록 맨 끝)에 붙였다 — 앞에 끼우면 저장된 완주 기록(`race:done`) 번호가 밀린다. 모양은 꼭짓점(`RAINBOW`·`TREE`)과 `heart()`를 둥글게 다듬은 `CUPID`. 급커브가 목표(`rmin`)보다 날카로우면 `buildTrack` 이 자동으로 펴 준다. 완주 기록 옮기기 코드(`race_reward.js`)의 번호 한도는 80.
+

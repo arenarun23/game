@@ -89,6 +89,7 @@
     dino: { bg: '#6f9a3c', shoulder: '#5f8a33', road: '#7a6249', curb: ['#e67e22', '#f6e7c1'], line: '#f6e7c1', slow: '#4e3a22', sky: ['#ffbf69', '#fff0c9'], ridge: ['#4f8a3c', '#3a6d2c'], deco: ['🌴', '🦴', '🌿', '🥚', '🦕', '🌋'] },
     jura: { bg: '#3f6b34', shoulder: '#335a2b', road: '#5d4b3a', curb: ['#ff9f1c', '#2b2b2b'], line: '#ffe0a3', slow: '#3a2a1a', sky: ['#7a3b2e', '#ffb074'], ridge: ['#2f5a2a', '#244620'], deco: ['🌴', '🌋', '🦖', '🥚', '🌿', '🪨'] },
     cliff: { bg: '#b89a5e', shoulder: '#a88a50', road: '#6b5a48', curb: ['#3fa7d6', '#fdf3d8'], line: '#fdf3d8', slow: '#8a6d3b', sky: ['#4fb3ff', '#e6f6ff'], ridge: ['#c9a66b', '#a5834d'], deco: ['🪨', '🥚', '🌿', '🦴', '☁️', '🌴'] },
+    rainbow: { bg: '#b8e3ff', shoulder: '#a6d8f7', road: '#6a5fa0', curb: ['#ff5d5d', '#ffe14d'], line: '#ffffff', slow: '#5fb0e8', sky: ['#7fd0ff', '#fff4d6'], ridge: ['#a8e6a0', '#86d382'], deco: ['🌈', '☁️', '🦄', '⭐', '🌸'] },
     space: { bg: '#0b0b2a', shoulder: '#15154a', road: '#46486a', curb: ['#9b59b6', '#ffffff'], line: '#7ff7ff', slow: '#2c2c5a', sky: ['#02020f', '#1b1b5a'], ridge: ['#2a2a78', '#1a1a52'], deco: ['⭐', '🪐', '🛰️', '☄️', '🌙'] },
   };
   // 이지: 넓은 길(w 170), 부드러운 모양 / 하드: 좁은 길(w 130), 급커브·꼬인 모양, 함정 더 많음
@@ -223,6 +224,20 @@
   ];
   TRACKS_EASY.push(...mkSpace3(170));
   TRACKS_HARD.push(...mkSpace3(130));
+  // 🌈💖🌳 모양 경기장(2027-01-02): 기존 번호 뒤에 붙인다(앞에 끼우면 저장된 완주 기록 번호가 밀린다)
+  const RAINBOW = [[-1150, 950], ...arc(0, 350, 1150, 180, 360, 15), [1150, 950], [600, 950], ...arc(0, 350, 600, 360, 180, 15), [-600, 950]];
+  const TREE = [[-260, 1150], [-260, 560], [-470, 520], [-780, 560], [-1150, 380], [-1300, -50], [-1150, -480], [-880, -720], [-600, -900], [-250, -1150], [150, -1180], [500, -1000], [850, -830], [1150, -520], [1300, -50], [1130, 380], [780, 560], [470, 520], [260, 560], [260, 1150], [0, 1230]];
+  const CUPID = (() => { let a = heart(72, 44); for (let k = 0; k < 7; k++) a = a.map((q, i) => { const p = a[(i + a.length - 1) % a.length], n = a[(i + 1) % a.length]; return [(p[0] + 2 * q[0] + n[0]) / 4, (p[1] + 2 * q[1] + n[1]) / 4]; }); return a; })(); // 위쪽 홈·아래 끝을 둥글게
+  TRACKS_EASY.push(
+    Object.assign(T('rainbow', '무지개 아치', '🌈', '무지개 모양', '무지개 위로 ∩ 모양으로 달려요', RAINBOW, 170, 0.03, { boost: 6, slow: 2, ice: 0 }), { mus: 'candy' }),
+    Object.assign(T('candy', '큐피드 하트', '💘', '통통 하트', '통통한 하트 테두리를 돌아요', CUPID, 170, 0.36, { boost: 5, slow: 3, ice: 0 }), { mus: 'candy' }),
+    T('meadow', '커다란 나무', '🌳', '나무 모양', '잎사귀를 돌아 줄기로 내려와요', TREE, 170, 0.02, { boost: 5, slow: 3, ice: 0 }),
+  );
+  TRACKS_HARD.push(
+    Object.assign(T('rainbow', '무지개 아치', '🌈', '무지개 모양', '좁은 무지개 길, 끝 모퉁이를 조심!', RAINBOW, 130, 0.03, { boost: 6, slow: 5, ice: 0 }), { mus: 'candy' }),
+    Object.assign(T('candy', '큐피드 하트', '💘', '통통 하트', '뾰족한 끝과 가운데 홈이 급커브', CUPID, 130, 0.36, { boost: 5, slow: 6, ice: 0 }), { mus: 'candy' }),
+    T('meadow', '커다란 나무', '🌳', '나무 모양', '줄기 구간이 좁아요', TREE, 130, 0.02, { boost: 5, slow: 6, ice: 0 }),
+  );
   function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // 꼭짓점 → 부드러운 닫힌 곡선(모서리 깎기 반복) → 일정 간격(약 12)의 점
