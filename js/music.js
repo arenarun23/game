@@ -73,7 +73,10 @@
     let node = g; if (o.lp) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp; lp.connect(g); node = lp; }
     for (const dt of o.det || [0]) { const os = c.createOscillator(); os.type = type; os.frequency.setValueAtTime(f, t); os.detune.value = dt; os.connect(node); os.start(t); os.stop(t + dur + 0.03); }
   }
+  // 종·플루트·마림바·딱딱 소리가 너무 높이 올라가면(3~6kHz) 귀가 찢어지는 듯 들린다 → 한 옥타브씩 내려 부드러운 높이로 접는다
+  const CAP = { sine: 1800, tri: 1800, bell: 1400, pluck: 1400, marimba: 1400, flute: 1400, square: 2000, saw: 2000 };
   function voice(c, dest, kind, f, t, dur, vol) {
+    for (const cap = CAP[kind]; cap && f > cap;) f /= 2;
     switch (kind) {
       case 'square': osc(c, dest, 'square', f, t, dur, vol * 0.7, { det: [-6, 6], lp: 3200 }); break;
       case 'saw': osc(c, dest, 'sawtooth', f, t, dur, vol * 0.8, { det: [-8, 8], lp: 2400 }); break;

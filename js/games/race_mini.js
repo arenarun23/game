@@ -56,14 +56,14 @@
     const onKey = (e) => { if (e.code === 'ArrowLeft' || e.code === 'KeyA') go(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') go(1); };
     addEventListener('keydown', onKey);
     cv.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; lane = clamp(Math.floor(x * 3), 0, 2); });
-    box.append(info, h('div', { class: 'fitbox dbox' }, cv), h('div', { class: 'palette' }, bl, br));
+    box.append(info, h('div', { class: 'drow' }, bl, h('div', { class: 'fitbox dbox' }, cv), br));
     const ctx = cv.getContext('2d');
     const fit = () => { const r = cv.getBoundingClientRect(); const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.max(60, Math.round(r.width * d)); cv.height = Math.max(60, Math.round(r.height * d)); };
     const ro = new ResizeObserver(fit); ro.observe(cv); fit();
     const em = (t, x, y, px) => { ctx.font = `${px}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); };
     const say = () => { info.textContent = `🚧는 피하고 ⭐을 모아요 · ⭐ ${got} · ${'❤️'.repeat(lives) || '💔'} · ${Math.ceil(time)}초`; };
     function loop(t) {
-      const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; const W = cv.width, H = cv.height, lw = W / 3, sz = Math.min(lw * 0.62, H * 0.16);
+      const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; const W = cv.width, H = cv.height, lw = W / 3, sz = Math.min(lw * 0.62, H * 0.2);
       time -= dt; spawn -= dt;
       if (spawn <= 0) { spawn = 0.55 + Math.random() * 0.45 - (TOTAL - time) * 0.006; const l = rnd(3), bad = Math.random() < 0.62; obs.push({ l, y: -sz, bad }); }
       const sp = H * (0.42 + (TOTAL - time) * 0.012), py = H - sz * 1.25;

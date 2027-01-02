@@ -767,9 +767,10 @@ html[data-game=cube] #title{flex:1;min-width:0;overflow:hidden;text-overflow:ell
 .fbar .fzone{position:absolute;top:0;bottom:0;background:rgba(46,204,113,.55);border-inline:3px solid #27ae60}
 .fbar .ffill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffb347,#ff7e5f)}
 .fbtn{min-height:56px;font-size:1.3rem;touch-action:none;user-select:none;align-self:center;padding-inline:2rem}
-.dbox{padding:0}
-.dcv{width:100%;height:100%;display:block;border-radius:1rem;touch-action:none}
-.mgd{min-width:5.5rem;min-height:52px;font-size:1.4rem}
+.drow{flex:1;min-height:0;display:flex;gap:.5rem;align-items:stretch}
+.dbox{flex:1;min-width:0;padding:0;position:relative}
+.dcv{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:1rem;touch-action:none}
+.mgd{align-self:stretch;min-width:4.4rem;font-size:1.6rem;padding-inline:.4rem}
 .sbody{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;flex:1;min-height:0}
 .sl{font-size:clamp(2.4rem,14vmin,4.2rem)}
 .sq{font-size:clamp(2rem,12vmin,4rem);font-weight:900;color:#4a3b2a}
