@@ -133,8 +133,8 @@
   }
 
   G.register({
-    id: 'race', kid: true, name: '레이싱', desc: '캐릭터·차·경기장 고르기', icon: '🏁', cat: 'race', color: 'peach', variants: 1,
-    start(root, { hard, kid }) {
+    id: 'race', kid: true, contest: true, name: '레이싱', desc: '캐릭터·차·경기장 고르기', icon: '🏁', cat: 'race', color: 'peach', variants: 1,
+    start(root, { hard, kid, contest }) {
       document.documentElement.dataset.game = 'race'; // 레이싱 동안 글자를 크게
       let stopFn = null, pickRedo = null, rzT = 0;
       // 폰을 가로·세로로 돌리거나 창 크기가 바뀌면, 고르기 화면을 새 크기에 맞게 다시 만든다(처음 그릴 때의 배치가 남지 않게)
@@ -236,7 +236,7 @@
           ...NRS.map((v) => G.h('button', { class: 'tab sp', 'aria-pressed': String(v === nr), onclick: () => { G.sfx.tap(); G.store.set('race:nr', v); showTracks(); } }, v + '명')));
         const spOne = tab === 2 ? spaceOptions(showTracks) : null, land3 = innerWidth > innerHeight * 1.05;
         const spExtra = land3 ? spOne : spOne ? G.h('div', { class: 'optrow' }, nrRow, spOne) : nrRow; // 가로 화면은 선수 수를 제목 줄에 붙여 경기장 칸을 넓게
-        pick(3, (hard ? '🔥 어려운 ' : kid ? '🐣 아주 쉬운 ' : '') + `경기장을 골라요 · ${hard ? 3 : kid ? 1 : 2}바퀴`, idxs.map((i) => { const t = TRACKS[i]; return { ic: thumb(t, seedOf(i)), nm: (doneSet.has(i) ? '✅ ' : '') + t.e + ' ' + t.n, color: ['lemon', 'orange', 'sky', 'mint', 'pink', 'lilac', 'peach', 'sky', 'lemon', 'mint'][idxs.indexOf(i) % 10], ds: [br('▶ ' + t.shape), br(t.gim)] }; }), idxs.indexOf(sel.tr),
+        pick(3, (contest ? '🏆 대회 · ' : hard ? '🔥 어려운 ' : kid ? '🐣 아주 쉬운 ' : '') + `경기장을 골라요 · ${hard ? 3 : kid ? 1 : 2}바퀴`, idxs.map((i) => { const t = TRACKS[i]; return { ic: thumb(t, seedOf(i)), nm: (doneSet.has(i) ? '✅ ' : '') + t.e + ' ' + t.n, color: ['lemon', 'orange', 'sky', 'mint', 'pink', 'lilac', 'peach', 'sky', 'lemon', 'mint'][idxs.indexOf(i) % 10], ds: [br('▶ ' + t.shape), br(t.gim)] }; }), idxs.indexOf(sel.tr),
           (k) => { sel.tr = idxs[k]; G.store.set('race:sel', sel); G.navPush(showTracks); startRace(); }, () => G.navBack(showCars), land3 ? spExtra : (spExtra ? G.h('div', { class: 'trkopts' }, tabs, spExtra) : tabs));
         if (innerWidth > innerHeight * 1.05) { const sb = document.querySelector('.subbar'); if (sb) sb.append(tabs); const hn = root.querySelector('.hint.must'); if (hn) { hn.classList.add('withnr'); hn.append(nrRow); } }
       }
@@ -288,7 +288,7 @@
         }
 
         // 상태
-        const objs = [], fx = [], boxT = new Array(T.boxes.length).fill(0), AI = { mul: hard ? 1.0 : kid ? 0.64 : 0.86 };
+        const objs = [], fx = [], boxT = new Array(T.boxes.length).fill(0), AI = { mul: contest ? 1.06 : hard ? 1.0 : kid ? 0.64 : 0.86 };
         let state = 'count', cnt = 3.4, lastN = 9, goClear = 0, t = 0, finishing = 0, camH = me.h, last = 0, raf = 0, toastT = 0, over = false, hudT = 0;
         const dbg = G.raceDebug = { ms: [], rec: false, q: 1, walls: [0, 0], respawns: 0, racers, T, objs, auto: false, speed: 1, get state() { return state; }, laps };
         dbg.go = () => { state = 'go'; cnt = -1; countEl.textContent = ''; };
@@ -481,10 +481,10 @@
         function aiThink(r, dt) {
           const g = guide(r, r.lane), curve = g.curve;
           r.steerIn = g.steer; r.throttle = clamp(1 - curve * 0.55, 0.62, 1);
-          const gap = r.prog - me.prog; let rb = 1; if (!r.isPlayer) { if (gap < -50) rb = 1.06; else if (gap > 60) rb = 0.94; if (!hard && gap < 0) { const gpx = -gap * T.ds; rb = Math.max(rb, 1 + clamp((gpx - 220) / 280, 0, 1) * (kid ? 0.85 : 0.5)); } if (!hard && gap > 0) rb = Math.min(rb, 1 - clamp((gap * T.ds - 300) / 400, 0, 1) * (kid ? 0.45 : 0.25)); } r.rb = rb;
+          const gap = r.prog - me.prog; let rb = 1; if (!r.isPlayer) { if (gap < -50) rb = contest ? 1.09 : 1.06; else if (gap > 60) rb = contest ? 1 : 0.94; if (!hard && gap < 0) { const gpx = -gap * T.ds; rb = Math.max(rb, 1 + clamp((gpx - 220) / 280, 0, 1) * (kid ? 0.85 : 0.5)); } if (!hard && gap > 0) rb = Math.min(rb, 1 - clamp((gap * T.ds - 300) / 400, 0, 1) * (kid ? 0.45 : 0.25)); } r.rb = rb;
           r.aiT -= dt; if (r.aiT > 0) return; r.aiT = 0.45 + rnd() * 0.3;
           const near = (maxD, ahead) => racers.some((o) => { if (o === r) return false; const dx = o.x - r.x, dy = o.y - r.y, d = Math.hypot(dx, dy), fw = (dx * Math.cos(r.h) + dy * Math.sin(r.h)) > 0; return d < maxD && (ahead === undefined || ahead === fw); });
-          const p = hard ? 0.7 : kid ? 0.12 : 0.4;
+          const p = contest ? 0.92 : hard ? 0.7 : kid ? 0.12 : 0.4;
           if (rnd() < p) for (let i = 0; i < r.slots.length; i++) { const it = r.slots[i]; if (!it) continue; if (it === 'missile' ? near(600, true) : it === 'banana' ? near(260, false) : curve < 0.3) { useItem(r, i); break; } }
           for (const s of [0, 1]) { if (r.cd[s] > 0 || rnd() > p * 0.6) continue; const id = (s === 0 ? r.ch : r.car).skill.id;
             if ((id === 'dash' || id === 'turbo' || id === 'express' || id === 'sprint' || id === 'rainbow' || id === 'gift') && curve < 0.25) useSkill(r, s); else if (id === 'thunder' && near(480, true)) useSkill(r, s); else if (id === 'bubble' && near(240)) useSkill(r, s); else if ((id === 'claw' || id === 'splash') && near(id === 'claw' ? 340 : 380, true)) useSkill(r, s); else if (id === 'siren' && near(300, false)) useSkill(r, s); else if (id === 'roar' && near(420, true)) useSkill(r, s); else if (id === 'shield' && near(180)) useSkill(r, s);
@@ -746,7 +746,7 @@
           const done = new Set(G.store.get(key, [])); done.add(sel.tr); G.store.set(key, [...done]);
           const left = mine.filter((i) => !done.has(i)), doneCnt = n - left.length;
           const raceG = G.games.find((x) => x.id === 'race');
-          const switchTo = (toHard, tr) => () => { pendingTrack = tr; G.hard = toHard; G.kid = false; G.store.set('hard', toHard); G.store.set('kid', false); G.start(raceG); };
+          const switchTo = (toHard, tr) => () => { pendingTrack = tr; G.hard = toHard; G.kid = false; G.contest = false; G.store.set('hard', toHard); G.store.set('kid', false); G.store.set('contest', false); G.start(raceG); };
           let ask;
           if (left.length) {
             const nx = left.find((i) => i > sel.tr); const nxt = nx === undefined ? left[0] : nx, t = TRACKS[nxt];
@@ -761,8 +761,8 @@
             G.store.set(key, [...done].filter((i) => !mine.includes(i)));
             ask = { q: `🏆 하드 ${gname} 경기장 ${n}개까지 모두 완주했어요!\n이지 ${gname} 경기장부터 다시 달려 볼까요?`, yes: { label: '✅ 네, 다시!', fn: switchTo(false, mine[0]) }, no: { label: '❌ 아니요', fn: () => goFirst() } };
           }
-          const gain = (k === 1 ? 3 : k === 2 ? 2 : 1) + (G.hard ? 1 : 0), nw = window.RaceReward.newly(G.starCount, G.starCount + gain); // G.win 이 별을 더하기 전 값으로 비교
-          G.win({ stars: k === 1 ? 3 : k === 2 ? 2 : 1, text: (k === 1 ? '🏆 1등!' : k + '등으로 들어왔어요') + ` · ${TD.n} (${TD.shape}) · ${gname} 완주 ${doneCnt}/${n}` + (nw.length ? ' · 🎉 새 보상! ' + nw.map((m) => m.ic + ' ' + m.n).join(', ') + ' (🏅 내 보상에서 확인)' : ''), ask });
+          const base = k === 1 ? 3 : k === 2 ? 2 : 1, bonus = contest ? base + 2 : G.hard ? 1 : 0, gain = base + bonus, nw = window.RaceReward.newly(G.starCount, G.starCount + gain); // G.win 이 별을 더하기 전 값으로 비교
+          G.win({ stars: base, bonus, bonusText: contest ? '🏆 대회 보너스(별 2배) ⭐ +' : null, text: (k === 1 ? '🏆 1등!' : k + '등으로 들어왔어요') + ` · ${TD.n} (${TD.shape}) · ${gname} 완주 ${doneCnt}/${n}` + (nw.length ? ' · 🎉 새 보상! ' + nw.map((m) => m.ic + ' ' + m.n).join(', ') + ' (🏅 내 보상에서 확인)' : ''), ask });
         }
         const STEP = 1 / 60;
         let acc = 0, ema = STEP, nF = 0, lastDown = -99;
