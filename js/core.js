@@ -81,6 +81,7 @@
   // 난이도(쉬움/어려움)와 문제 종류(20가지)를 섞어서 뽑는다
   G.hard = !!G.store.get('hard', false);
   G.kid = !G.hard && !!G.store.get('kid', false); // 레이싱 전용 '아주 쉬워요'
+  G.contest = G.hard && !!G.store.get('contest', false); // 레이싱 전용 '대회'(어려워요보다 더 센 컴퓨터 선수, 별 보너스 2배)
   const bags = {}, lastV = {};
   G.nextVariant = (id, n) => {
     let b = bags[id];
@@ -177,17 +178,19 @@
     const root = G.h('div', { class: 'game' });
     const n = g.variants || 1, v = forceV != null ? forceV : G.nextVariant(g.id, n);   // keepVariant 게임은 난이도를 바꿔도 같은 문제
     const kidOn = !!(g.kid && G.kid);
-    const mode = (hard, kid, label) => G.h('button', { class: 'mode', 'aria-pressed': String(hard ? G.hard : kid ? kidOn : !G.hard && !kidOn),
-      onclick: () => { if ((hard ? G.hard : kid ? kidOn : !G.hard && !kidOn)) return; G.hard = hard; G.kid = kid; G.store.set('hard', hard); G.store.set('kid', kid); G.sfx.tap(); G.start(g, g.keepVariant ? v : undefined); } }, label);
-    const sub = G.h('div', { class: 'subbar' }, g.kid ? mode(false, true, '🐣 아주 쉬워요') : null, mode(false, false, '🙂 쉬워요'), mode(true, false, '🔥 어려워요'),
+    const ctOn = !!(g.contest && G.contest && G.hard);
+    const mode = (hard, kid, label, ct) => { const on = ct ? ctOn : hard ? G.hard && !ctOn : kid ? kidOn : !G.hard && !kidOn;
+      return G.h('button', { class: 'mode', 'aria-pressed': String(on),
+        onclick: () => { if (on) return; G.hard = hard; G.kid = kid; G.contest = !!ct; G.store.set('hard', hard); G.store.set('kid', kid); G.store.set('contest', !!ct); G.sfx.tap(); G.start(g, g.keepVariant ? v : undefined); } }, label); };
+    const sub = G.h('div', { class: 'subbar' }, g.kid ? mode(false, true, '🐣 아주 쉬워요') : null, mode(false, false, '🙂 쉬워요'), mode(true, false, '🔥 어려워요'), g.contest ? mode(true, false, '🏆 대회', true) : null,
       G.h('button', { class: 'mode refresh', 'aria-label': '새 문제', onclick: () => { G.sfx.tap(); if (refreshHook && refreshHook() === true) return; G.start(g); } }, '🔄', G.h('span', { class: 'lbl' }, ' 새로 하기')));
     stage().replaceChildren(...(g.noSub ? [root] : [sub, root]));
     refreshHook = null; // 게임마다 새로 정한다
-    stop = g.start(root, { hard: G.hard, kid: kidOn, v, n }) || null;
+    stop = g.start(root, { hard: G.hard, kid: kidOn, contest: ctOn, v, n }) || null;
   }
 
   // 결과 창: { stars:1~3, text }
-  G.win = ({ stars = 1, text = '', ask = null, bonus: bonusIn } = {}) => {
+  G.win = ({ stars = 1, text = '', ask = null, bonus: bonusIn, bonusText = null } = {}) => {
     window.aieduLog && aieduLog('finish', current && current.id);
     const bonus = bonusIn != null ? bonusIn : (G.hard ? 1 : 0);                  // 게임이 보너스를 직접 줄 수 있다(미로: 단계별 0/1/2)
     G.addStars(stars + bonus);
@@ -197,7 +200,7 @@
       G.h('h2', {}, '참 잘했어요! 🎉'),
       G.h('div', { class: 'bigstars' }, '⭐'.repeat(stars) + '☆'.repeat(3 - stars)),
       text ? G.h('div', { class: 'hint must' }, text) : null,
-      bonus ? G.h('div', { class: 'hint must' }, (bonus > 1 ? '💀 매우 어려움 보너스 ⭐ +' : '🔥 어려움 보너스 ⭐ +') + bonus) : null,
+      bonus ? G.h('div', { class: 'hint must' }, (bonusText || (bonus > 1 ? '💀 매우 어려움 보너스 ⭐ +' : '🔥 어려움 보너스 ⭐ +')) + bonus) : null,
       ask ? G.h('div', { class: 'hint must ask' }, ask.q) : null,
       G.h('div', { class: 'row' }, ask
         ? [G.h('button', { class: 'btn', onclick: close(ask.yes.fn) }, ask.yes.label), G.h('button', { class: 'btn alt', onclick: close(ask.no.fn) }, ask.no.label)]
