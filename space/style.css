@@ -29,6 +29,7 @@ svg{display:block}
 [data-skin=pixel] #storm{border-radius:0}
 #storm i{position:absolute;inset:0;background:var(--hot);transform:translateY(calc(100% - var(--g,0%)))}
 #storm span{position:relative;opacity:.75;color:#fff}
+#hud #storm:not(.full){pointer-events:none}   /* 아직 못 쓸 때는 그 자리에서도 우주선을 움직일 수 있게 */
 #storm.full span{opacity:1;color:var(--hotink)}
 #storm.full{animation:beat .7s infinite alternate ease-in-out;box-shadow:0 0 0 6px rgba(255,255,255,.45)}
 @keyframes beat{to{transform:scale(1.1)}}
