@@ -29,7 +29,7 @@ const FLOW = [
 const MODES = [
   { name: '새싹', hearts: 0, spd: .62, dive: 2, maxDive: 2, shoot: .35, bad: 120, waves: 3, boss: 80, gauge: 18, drop: 7, home: 1, atk: 1.1 },
   { name: '탐험가', hearts: 5, spd: 1, dive: 1.8, maxDive: 3, shoot: .7, bad: 185, waves: 3, boss: 160, gauge: 26, drop: 9, atk: 1.2 },
-  { name: '우주대장', hearts: 3, spd: 1.28, dive: 1.1, maxDive: 5, shoot: 1.4, bad: 240, waves: 3, boss: 150, gauge: 32, drop: 12, atk: 1.2 },
+  { name: '우주대장', hearts: 3, spd: 1.28, dive: 1.1, maxDive: 5, shoot: 1.4, bad: 240, waves: 3, boss: 125, gauge: 32, drop: 12, atk: 1.2 },
   { name: '우주전설', hearts: 2, spd: 1.5, dive: .8, maxDive: 7, shoot: 1.9, bad: 285, waves: 4, boss: 135, gauge: 34, drop: 12, pair: 1, atk: 1.25 },
 ];
 
@@ -66,7 +66,7 @@ let rt;
 function resize() {
   const vw = innerWidth, vh = innerHeight, a = vw / vh; dpr = Math.min(2, devicePixelRatio || 1);
   const old = scale * dpr;
-  if (a < .525) { W = 420; H = W / a; } else { H = 800; W = Math.min(560, H * a); }
+  if (a < .525) { W = 420; H = W / a; } else { H = 800; W = Math.min(672, H * a); }   // 672: 가로 화면에서 게임판이 넓어지는 한계
   scale = vh / H; LW = vw / scale; OX = (LW - W) / 2;
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   $('hud').style.left = OX * scale + 'px'; $('hud').style.width = W * scale + 'px'; $('hud').style.setProperty('--home', Math.max(0, 46 - OX * scale) + 'px'); $('hud').classList.toggle('wide', OX * scale > 124);
@@ -88,7 +88,9 @@ const newGame = (mode, idx = 0, loop = 0) => {
   G = { mode, M: MODES[mode], idx, loop, score: 0, hearts: MODES[mode].hearts, gauge: 0, x: W / 2, tx: W / 2, tilt: 0, inv: 0, spin: 0, fire: 0, pow: {}, wings: [], combo: 0, comboT: 0, kills: 0, t: 0, shake: 0, flash: 0 };
   startStage();
 };
-const shipY = () => H - 150;
+// 손가락 화면에서는 우주선을 더 위에 두고, 그 아래 손잡이를 잡게 한다(화면 아래에서 약 190px)
+const touch = matchMedia('(pointer: coarse)');
+const shipY = () => H - Math.max(150, touch.matches ? Math.min(190 / scale, H * .27) : 0);
 function startStage() {
   const f = FLOW[G.idx];
   Object.assign(G, { f, en: [], shots: [], bad: [], coins: [], items: [], bits: [], pops: [], boss: null, wave: 0, diveT: 3, endT: 0, bonusHit: 0, bonusAll: 0, stormT: 0, inv: 1.5, shootT: 2 });
@@ -135,7 +137,7 @@ function spawnWave() {
   G.wave++;
   let y = 128, n = 0; const all = [];
   rows.forEach(r => {
-    [...r].forEach((c, i) => { if (c !== '.') all.push(mk(c, { sx: (i - (r.length - 1) / 2) * 48, sy: y, friend: c === 'u' ? pickOne(PETS.filter(p => p !== save.pilot && !G.wings.some(w => w.pet === p))) : null })); });
+    [...r].forEach((c, i) => { if (c !== '.') all.push(mk(c, { sx: (i - (r.length - 1) / 2) * 48 * Math.max(1, W / 560), sy: y, friend: c === 'u' ? pickOne(PETS.filter(p => p !== save.pilot && !G.wings.some(w => w.pet === p))) : null })); });
     y += r.includes('u') ? 104 : 48;
   });
   const size = 6;
@@ -159,7 +161,7 @@ function minions() {
 function dive(e) {
   const s = e.x < W / 2 ? 1 : -1, px = G.x;
   e.st = 'dive'; e.l = e.k = 0; e.shots = G.mode ? (Math.random() < G.M.shoot ? (G.mode > 1 ? 2 : 1) : 0) : 0; e.shotAt = .35;
-  e.path = path([[e.x, e.y], [e.x - s * 40, e.y - 45], [clamp(e.x - s * 80, 20, W - 20), e.y + 50], [W / 2 + s * 90, H * .5], [clamp(px - s * 50, 20, W - 20), H * .66], [px, H * .8], [px + s * 60, H + 60]]);
+  e.path = path([[e.x, e.y], [e.x - s * 40, e.y - 45], [clamp(e.x - s * 80, 20, W - 20), e.y + 50], [W / 2 + s * 90, H * .5], [clamp(px - s * 50, 20, W - 20), shipY() - 120], [px, shipY() - 10], [px + s * 60, H + 60]]);
 }
 
 /* ── 효과 ── */
@@ -301,7 +303,7 @@ function updateBoss(dt, sp) {
   const b = G.boss; b.t += dt; b.hit -= dt;
   if (b.dead) { b.dead -= dt; b.y -= 60 * dt; if (Math.random() < .4) burst(b.x + rand(-80, 80), b.y + rand(-70, 70), 6, 1.3); if (b.dead <= 0) { for (let i = 0; i < 12; i++) G.coins.push({ x: b.x + rand(-80, 80), y: b.y, vx: rand(-120, 120), vy: rand(-200, 0) }); G.boss = null; } return; }
   const angry = b.hp < b.max * .5;
-  b.y += (200 + Math.sin(b.t * 1.4) * 18 - b.y) * Math.min(1, dt * 1.6); b.x = W / 2 + Math.sin(b.t * (angry ? .95 : .6) * Math.max(.7, sp)) * (W / 2 - 110);
+  b.y += (200 + Math.sin(b.t * 1.4) * 18 - b.y) * Math.min(1, dt * 1.6); b.x = W / 2 + Math.sin(b.t * (angry ? .95 : .6) * Math.max(.7, sp)) * Math.min(W / 2 - 110, 110);   // 넓은 화면에서도 대왕이 움직이는 폭은 폰과 비슷하게
   if ((b.fire -= dt) <= 0) {
     b.fire = (angry ? 1.7 : 2.4) / (G.mode > 2 ? 1.1 : G.M.atk) / (G.mode ? Math.min(sp, 1 + G.loop * .1) : .55); const n = G.mode > 2 ? (angry ? 5 : 4) : G.mode ? (angry ? 5 : 3) : 1;
     for (let i = 0; i < n; i++) badShot(b.x, b.y + 60, Math.PI / 2 + (i - (n - 1) / 2) * .27);
@@ -339,6 +341,7 @@ function draw() {
   for (const s of G.shots) spr(s.k, s.x, s.y, 1, s.k === 'shot' && skin.id === 'sticker' ? now * 8 : s.vx * .001);
   for (const i of G.items) spr(i.k, i.x, i.y, 1.1 + Math.sin(i.t * 6) * .07);
   // 우주선
+  if (touch.matches && !G.endT) drawGrip(Y);
   G.wings.forEach((w, i) => spr('ship_' + w.pet, w.x, w.y + Math.sin(now * 5 + i) * 2, .6, G.tilt));
   if (!(G.inv > 0 && G.t > 1.5 && Math.sin(now * 28) > .4)) { const e = G.endT > .9 ? (G.endT - .9) ** 2 * 900 : 0; spr('ship_' + save.pilot, G.x, Y - e + (px ? 0 : Math.sin(now * 4) * 2), 1, G.tilt + (1 - (1 - G.spin) ** 2) * TAU * (G.spin > 0 ? 1 : 0)); }
   if (G.pow.shield > 0 && (G.pow.shield > 3 || Math.sin(now * 14) > 0)) spr('aura', G.x, Y, 1 + Math.sin(now * 5) * .03, now);
@@ -354,6 +357,13 @@ function draw() {
   if (G.f.bonus) text(`${G.bonusHit} / ${G.bonusAll}`, W / 2, 84, 28);
   if (G.ban) { const b = G.ban, s = Math.min(1, b.t * 5), fs = Math.min(46, (W - 30) / (b.text.length * .82)); text(b.text, W / 2, H * .47, fs * (.6 + .4 * s), Math.min(s, (b.d - b.t) * 4)); }
   if (G.flash > 0) { g.globalAlpha = Math.min(.5, G.flash); g.fillStyle = '#fff'; g.fillRect(-OX, 0, LW, H); g.globalAlpha = 1; }
+}
+function drawGrip(Y) {   // 우주선 아래 손잡이: 여기를 잡으면 우주선이 손에 가리지 않는다
+  const r = 23 / scale, y = Math.min(Y + 52 + r + 14 / scale, H - r - 4), x = G.x, held = finger !== null;
+  g.save(); g.translate(x, y); g.globalAlpha = held ? .3 : .6; g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 3 / scale;
+  g.beginPath(); if (skin.id === 'pixel') g.rect(-r, -r, r * 2, r * 2); else g.arc(0, 0, r, 0, TAU); g.globalAlpha *= .45; g.fill(); g.globalAlpha = held ? .35 : .8; g.stroke();
+  for (const d of [-1, 1]) { const k = d * r, m = held || calm.matches ? 0 : Math.sin(now * 4) * .1 * k; g.beginPath(); g.moveTo(k * 1.75 + m, 0); g.lineTo(k * 1.3 + m, -r * .38); g.lineTo(k * 1.3 + m, r * .38); g.fill(); }
+  g.restore();
 }
 function drawEnemy(e) {
   const w = skin.id === 'pixel' ? (Math.floor(now * 3 + e.ph) % 2 ? 1 : .92) : 1 + Math.sin(now * 7 + e.ph) * .05, h = e.hit > 0 ? 1.18 : 1;
@@ -456,5 +466,5 @@ function frame(t) {
 document.body.dataset.skin = skin.id; Sound.set(save.sound); document.body.classList.toggle('mute', !save.sound);
 resize(); drawPickers(); drawBook(); setSkin(skin.id, true); requestAnimationFrame(frame);
 SK.forEach(loadSkin); ['Jua', 'Do Hyeon'].forEach(f => document.fonts?.load(`30px "${f}"`, '우주'));
-if (/[?&]debug/.test(location.search)) window.__gal = { get G() { return G; }, get state() { return state; }, get W() { return W; }, newGame, step: (n, f) => { for (let i = 0; i < n && state === 'play'; i++) { f && f(G); update(1 / 60); } }, storm };
+if (/[?&]debug/.test(location.search)) window.__gal = { get G() { return G; }, get state() { return state; }, get W() { return W; }, get Y() { return shipY(); }, newGame, step: (n, f) => { for (let i = 0; i < n && state === 'play'; i++) { f && f(G); update(1 / 60); } }, storm };
 })();
